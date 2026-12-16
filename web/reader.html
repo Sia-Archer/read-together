@@ -1155,6 +1155,8 @@ function renderParaHtml(text, annos) {
 }
 
 function paginate() {
+  R.layoutWidth = window.innerWidth;
+  R.layoutHeight = window.innerHeight;
   const w = rViewport.clientWidth - 44; /* padding 22*2 */
   const gap = 44;
   R.step = w + gap;
@@ -1329,6 +1331,7 @@ function openBar() {
 function closeBar() { reader.classList.remove('bar-open'); }
 
 reader.addEventListener('click', async (e) => {
+  if (sheetMask.classList.contains('open') || isSelectionTapClick(e)) return;
   if (e.target.closest('#r-back')) { exitReader(); return; }
   if (e.target.closest('#selection-tools')) return;
   if (e.target.closest('#r-mark')) { toggleBookmark(); return; }
@@ -1745,7 +1748,45 @@ async function savePendingSelection(comment = '') {
   }
 }
 
-document.getElementById('selection-share').addEventListener('click', async () => {
+// 触摸结束后，浏览器可能把同一次点击补发给刚出现的遮罩或下方的正文。
+// 新手势和键盘激活始终放行，不拦截页面上其他控件的点击。
+let selectionTap = null;
+function resetSelectionTap() { selectionTap = null; }
+document.addEventListener('pointerdown', resetSelectionTap, true);
+document.addEventListener('touchstart', resetSelectionTap, { capture: true, passive: true });
+
+function isSelectionTapClick(event) {
+  if (!selectionTap || event.detail === 0 || Date.now() - selectionTap.time > 500) return false;
+  return Math.abs(event.clientX - selectionTap.x) < 12 && Math.abs(event.clientY - selectionTap.y) < 12;
+}
+
+function bindSelectionAction(button, action) {
+  // 保留系统选区，在手指松开时完成操作，避免等到 click 时选区已经收起。
+  let touchId = null;
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('touchstart', (event) => {
+    touchId = event.touches.length === 1 ? event.touches[0].identifier : null;
+    if (touchId !== null) event.preventDefault();
+  }, { passive: false });
+  button.addEventListener('touchcancel', () => { touchId = null; });
+  button.addEventListener('touchend', (event) => {
+    const touch = event.changedTouches[0];
+    const id = touchId;
+    touchId = null;
+    if (!touch || touch.identifier !== id || event.touches.length) return;
+    event.preventDefault();
+    const rect = button.getBoundingClientRect();
+    const { clientX: x, clientY: y } = touch;
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+    selectionTap = { x, y, time: Date.now() };
+    action();
+  }, { passive: false });
+  button.addEventListener('click', (event) => {
+    if (!isSelectionTapClick(event)) action();
+  });
+}
+
+bindSelectionAction(document.getElementById('selection-share'), async () => {
   try {
     const saved = await savePendingSelection('');
     if (saved) openSheet('detail', saved.annotation, { jump: false });
@@ -1759,7 +1800,7 @@ function existingPendingSelection() {
   return R.annos.find((item) => item.createdBy === 'human' && item.seq === seq
     && item.startOff === pending.startOff && item.endOff === pending.endOff) || null;
 }
-document.getElementById('selection-write').addEventListener('click', () => {
+bindSelectionAction(document.getElementById('selection-write'), () => {
   if (!R.pendingSel) return;
   const existing = existingPendingSelection();
   if (existing) {
@@ -1988,9 +2029,12 @@ function closeSheet() {
   R.detailAnno = null;
   R.replyDelivery = null;
   delete sheet.dataset.mode;
+  if (resizeDeferred) requestAnimationFrame(relayoutAfterResize);
 }
 
-sheetMask.addEventListener('click', closeSheet);
+sheetMask.addEventListener('click', (event) => {
+  if (!isSelectionTapClick(event)) closeSheet();
+});
 
 function mergeDetailComment(comment) {
   if (!R.detailAnno || !comment) return;
@@ -2150,7 +2194,17 @@ function relayout() {
   requestAnimationFrame(() => rFlow.classList.remove('no-transition'));
 }
 
-window.addEventListener('resize', relayout);
+// 键盘改变视口时不能清掉正在批注的选区。关闭后按实际尺寸补排，
+// 兼顾旋转屏幕、分屏和只改变高度的窗口调整。
+let resizeDeferred = false;
+function relayoutAfterResize() {
+  resizeDeferred = sheet.classList.contains('open');
+  if (resizeDeferred) return;
+  if (R.layoutWidth === window.innerWidth && R.layoutHeight === window.innerHeight) return;
+  relayout();
+}
+
+window.addEventListener('resize', relayoutAfterResize);
 
 /* ── 工具条：目录 / 设置 ── */
 
