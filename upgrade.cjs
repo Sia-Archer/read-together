@@ -10,6 +10,20 @@ const {join,dirname,resolve,sep,basename}=path
 const {fork}=require('node:child_process')
 const {once}=require('node:events')
 const pkg=__dirname
+const windows=process.platform==='win32'
+const protect=windows&&require('./windows.cjs').protect
+function inside(parent,child){
+ const rel=path.relative(parent,child)
+ return !path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+sep)
+}
+function checkData(root,data){
+ if(!windows)return
+ requireValid(path.relative(dirname(dirname(data)),dirname(root))===''&&
+  /^\.rt2-[\w-]+$/.test(basename(dirname(data)))&&basename(data)==='data','数据目录异常')
+ const files=['room.sqlite','room.sqlite-journal','room.sqlite-wal','room.sqlite-shm']
+  .map(name=>join(data,name)).filter((file,i)=>i===0||fs.lstatSync(file,{throwIfNoEntry:false}))
+ protect([root,'dir'],[dirname(data),'dir'],[data,'dir'],...files.map(file=>[file,'file']))
+}
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'))
 function requireValid(ok,reason='旧书库格式异常'){
  if(!ok)throw Error(reason)
@@ -59,7 +73,9 @@ function backupData(src,backup){
  for(const f of names){
   const out=join(backup,f)
   fs.mkdirSync(path.dirname(out),{mode:0o700,recursive:true})
-  fs.copyFileSync(join(src,f),out,fs.constants.COPYFILE_EXCL)
+  // Copy bytes only on Windows so backup files inherit the new private ACL.
+  if(windows)fs.writeFileSync(out,fs.readFileSync(join(src,f)),{flag:'wx'})
+  else fs.copyFileSync(join(src,f),out,fs.constants.COPYFILE_EXCL)
   fs.chmodSync(out,0o600)
  }
  return ()=>{
@@ -195,10 +211,11 @@ function upgrade(source,dest,log=console.log){
  const src=directory(source)
  const target=join(dest,'room.sqlite')
  requireValid(!fs.existsSync(target),'已有 2.0 书库，不覆盖')
- requireValid(!path.resolve(dest).startsWith(src+path.sep)&&path.resolve(dest)!==src,'新旧书库目录不能重叠')
- fs.mkdirSync(dest,{recursive:true,mode:0o700})
+ requireValid(!inside(src,dest),'新旧书库目录不能重叠')
+ if(windows)protect([dest,'dir',true])
+ else fs.mkdirSync(dest,{recursive:true,mode:0o700})
  const out=directory(dest)
- requireValid(!out.startsWith(src+path.sep)&&out!==src&&(fs.statSync(out).mode&0o077)===0,'需独立的私有数据目录')
+ requireValid(!inside(src,out)&&(windows||(fs.statSync(out).mode&0o077)===0),'需独立的私有数据目录')
  const lock=join(out,'.upgrade-lock')
  fs.mkdirSync(lock,{mode:0o700})
  try{
@@ -217,7 +234,7 @@ function upgrade(source,dest,log=console.log){
   log('书库升级完成')
  }finally{fs.rmSync(lock,{recursive:true,force:true})}
 }
-const revision=17
+const revision=18
 const runtime=['LICENSE','README.md','README.en.md','docs/quick-start.md','docs/chat.md','server/extract.py','server/import.cjs','server/import-ui.js','server/connect.cjs','server/widget.html','server/mcp.cjs','server/linked.cjs','server/library.cjs','server/local.cjs','server/reading.cjs',
  'docs/images/reading.png','docs/images/screens.png','docs/images/journal.png',
  'site/index.html','site/ink.css','site/journal.js','site/reading.js','site/room.js','site/transfer.js']
@@ -243,7 +260,8 @@ async function startLocal(root,dir,port,password,configuration={}){
  const closed=once(child,'exit').catch(()=>{})
  async function stop(){
   if(child.exitCode!==null||child.signalCode)return
-  child.kill('SIGTERM')
+  if(windows&&child.connected)child.disconnect()
+  else child.kill('SIGTERM')
   const hard=setTimeout(()=>child.kill('SIGKILL'),4000)
   try{await closed}finally{clearTimeout(hard)}
  }
@@ -287,7 +305,7 @@ async function replace({root,source,port,password,previous,log=console.log,fresh
  requireValid(previous&&typeof previous.stop==='function'&&typeof previous.restart==='function','没有可恢复的服务管理器')
  requireValid(typeof root==='string'&&path.isAbsolute(root)&&dirname(resolve(root))!==resolve(root),'需要独立的程序目录绝对路径')
  root=resolve(root)
- requireValid(fs.realpathSync(dirname(root))===dirname(root)&&!pkg.startsWith(root+sep)&&!root.startsWith(pkg+sep)&&root!==pkg,'程序目录需独立')
+ requireValid(fs.realpathSync(dirname(root))===dirname(root)&&!inside(root,pkg)&&!inside(pkg,root),'程序目录需独立')
  let major
  if(fresh)requireValid(!fs.existsSync(root),'已有程序，不能覆盖')
  else{
@@ -298,14 +316,24 @@ async function replace({root,source,port,password,previous,log=console.log,fresh
   if(major===2){
    requireValid(fs.lstatSync(join(root,'.private')).isSymbolicLink(),'仅支持由 2.0 安装器创建的书库')
    source=fs.realpathSync(join(root,'.private'))
+   checkData(root,source)
    requireValid(!source.startsWith(root+sep)&&fs.lstatSync(join(source,'room.sqlite')).isFile(),'数据目录异常')
   }else source=source||join(root,'data')
  }
  const parent=dirname(root),lock=join(parent,'.'+basename(root)+'.upgrading')
- fs.mkdirSync(lock,{mode:0o700})
+ let workspace
+ if(windows){
+  workspace=join(parent,'.rt2-'+require('node:crypto').randomUUID())
+  protect([workspace,'dir',true])
+  // The lock carries recovery paths. Move a private directory into place.
+  // A Windows directory rename fails if another updater already holds it.
+  const pending=join(workspace,'lock')
+  fs.mkdirSync(pending)
+  fs.renameSync(pending,lock)
+ }else fs.mkdirSync(lock,{mode:0o700})
  let prior,staged,stopped=false,parked=false,swapped=false,service,finished=false
  try{
-  const workspace=fs.mkdtempSync(join(parent,'.rt2-'))
+  if(!windows)workspace=fs.mkdtempSync(join(parent,'.rt2-'))
   prior=join(workspace,'previous')
   staged=join(workspace,'new')
   fs.mkdirSync(staged,{mode:0o700})
@@ -335,7 +363,11 @@ async function replace({root,source,port,password,previous,log=console.log,fresh
   fs.writeFileSync(join(lock,'recovery.json'),JSON.stringify({root,prior,staged,dest}),{mode:0o600})
   if(!fresh){fs.renameSync(root,prior);parked=true}
   fs.renameSync(staged,root);swapped=true
-  fs.symlinkSync(dest,folder,'dir')
+  fs.symlinkSync(dest,folder,windows?'junction':'dir')
+  if(windows){
+   requireValid(fs.realpathSync(folder)===dest,'书库目录联接异常')
+   checkData(root,dest)
+  }
   service=await startLocal(root,dest,port,password,configuration)
   await verify(port,password,expected)
   log(fresh?'安装完成':'升级完成')
@@ -359,7 +391,8 @@ async function cli(argv=process.argv.slice(2),password=process.env.ROOM_PASSWORD
  if(!quick.ready)return run(argv,password,quick)
  const root=argv[1],lock=join(dirname(root),'.'+basename(root)+'.launch.sqlite')
  const stat=fs.lstatSync(lock,{throwIfNoEntry:false})
- requireValid(!stat||stat.isFile()&&stat.uid===process.getuid()&&stat.nlink===1,'启动锁异常')
+ if(windows)protect([lock,'file',true])
+ else requireValid(!stat||stat.isFile()&&stat.uid===process.getuid()&&stat.nlink===1,'启动锁异常')
  const lease=new DatabaseSync(lock)
  try{
   try{lease.exec('BEGIN EXCLUSIVE')}catch{throw Error('书房还在运行，请先到原窗口按 Ctrl+C 停止。')}
@@ -416,6 +449,7 @@ async function run(argv,password,quick){
   const data=fs.realpathSync(join(root,'.private'))
   requireValid(dirname(dirname(data))===dirname(root)&&/^\.rt2-[\w-]+$/.test(basename(dirname(data)))&&basename(data)==='data'&&
    fs.lstatSync(join(data,'room.sqlite'),{throwIfNoEntry:false})?.isFile(),'没有找到原书库，已停止，未创建空库。')
+  checkData(root,data)
   const db=new DatabaseSync(join(data,'room.sqlite'),{readOnly:true})
   try{requireValid(db.prepare('SELECT revision FROM room WHERE singleton=1').get()?.revision,'无法识别原书库')}
   finally{db.close()}
@@ -444,4 +478,4 @@ if(require.main===module){
  process.umask(0o077)
  cli().catch(e=>{console.error('操作已停止：'+(e.code||e.message));process.exitCode=1})
 }
-module.exports={upgrade,replace,startLocal,runtime,cli}
+module.exports={upgrade,replace,startLocal,runtime,cli,inside}

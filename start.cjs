@@ -65,22 +65,27 @@ async function main(){
   if(!path.isAbsolute(value))throw Error('未选择原书房，未做更改。')
   dest=path.resolve(value)
  }
- const dir=path.join(fs.realpathSync(path.dirname(dest)),path.basename(dest))
+ const windows=process.platform==='win32'
+ const {cli,inside}=require('./upgrade.cjs')
+ let dir=path.join(fs.realpathSync(path.dirname(dest)),path.basename(dest))
+ if(windows&&fs.lstatSync(dir,{throwIfNoEntry:false})?.isDirectory())dir=fs.realpathSync.native(dir)
  const installed=fs.existsSync(dir)
  if(source){
   if(installed||!path.isAbsolute(source))throw Error('请指定 1.0 数据绝对路径及尚不存在的 2.0 安装目录。')
+  if(windows&&!fs.lstatSync(source).isDirectory())throw Error('请指定真实的旧书库目录。')
   source=fs.realpathSync(source)
-  if(dir.startsWith(source+path.sep)||dir===source||path.dirname(dir).startsWith(source+path.sep))throw Error('请将新书房放在旧库之外。')
+  if(inside(source,dir))throw Error('请将新书房放在旧库之外。')
  }else if(mode==='--from'||(!installed&&mode!=='--open'))throw Error('未找到要更新的书房。新装请用「启动书房」。')
- const {cli}=require('./upgrade.cjs')
  console.log('Read Together · Sia-Archer  |  使用协议：LICENSE  ·  说明：README.md\n安装目录：'+dir+'\n登录名：reader')
  const privateDir=path.join(homedir(),'.read-together','profiles')
- const file=path.join(privateDir,require('node:crypto').createHash('sha256').update(dir).digest('hex')+'.json')
+ const file=path.join(privateDir,require('node:crypto').createHash('sha256').update(windows?dir.toLowerCase():dir).digest('hex')+'.json')
+ const protect=windows&&require('./windows.cjs').protect
  const manual=connection.some(k=>env[k]!=null)
  const saved=fs.lstatSync(file,{throwIfNoEntry:false})
  const reuse=tty&&!manual&&installed&&saved&&mode!=='--configure'
+ if(windows&&saved&&tty&&!manual)protect([privateDir,'dir'],[file,'file'])
  if(reuse){
-  if(!saved.isFile()||saved.uid!==process.getuid()||(saved.mode&0o077))throw Error('本机设置权限异常，请使用「重新设置」。')
+  if(!windows&&(!saved.isFile()||saved.uid!==process.getuid()||(saved.mode&0o077)))throw Error('本机设置权限异常，请使用「重新设置」。')
   const value=JSON.parse(fs.readFileSync(file,'utf8'))
   for(const k of connection)if(typeof value[k]==='string')env[k]=value[k]
  }
@@ -89,15 +94,20 @@ async function main(){
  function ready(url){
   try{
    if(remember){
-    fs.mkdirSync(privateDir,{recursive:true,mode:0o700})
+    if(windows)protect([privateDir,'dir',true])
+    else fs.mkdirSync(privateDir,{recursive:true,mode:0o700})
     const tmp=file+'.'+process.pid
     fs.writeFileSync(tmp,JSON.stringify(Object.fromEntries(connection.map(k=>[k,k==='ROOM_PASSWORD'?pass:env[k]]))),{flag:'wx',mode:0o600})
+    if(windows)protect([tmp,'file'])
     fs.renameSync(tmp,file)
    }else if(!reuse&&tty&&!manual&&saved)fs.unlinkSync(file)
   }catch{console.error('未能修改已保存的设置，请检查 '+privateDir)}
   console.log('按 Ctrl+C 停止书房。改密码或换模型：停止后打开「重新设置」。')
-  if(tty&&process.platform==='darwin'&&env.ROOM_NO_OPEN!=='1'){
-   const browser=require('node:child_process').spawn('/usr/bin/open',[url],{stdio:'ignore'})
+  if(tty&&(windows||process.platform==='darwin')&&env.ROOM_NO_OPEN!=='1'){
+   const opener=windows?path.join(env.SystemRoot,'explorer.exe'):'/usr/bin/open'
+   const browser=require('node:child_process').spawn(opener,[url],{
+    stdio:'ignore',windowsHide:true,env:windows?{SystemRoot:env.SystemRoot}:env
+   })
    browser.on('error',()=>{});browser.unref()
   }
  }

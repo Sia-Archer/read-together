@@ -10,7 +10,7 @@ test('one command: identify, back up, upgrade, reopen and write; repeat leaves d
  const {src,root,dest,file}=setup(t)
  const pkg=join(root,'new')
  fs.mkdirSync(join(pkg,'server'),{recursive:true})
- for(const item of ['server/library.cjs','upgrade.cjs'])fs.copyFileSync(join(__dirname,'..',item),join(pkg,item))
+ for(const item of ['server/library.cjs','upgrade.cjs','windows.cjs'])fs.copyFileSync(join(__dirname,'..',item),join(pkg,item))
  fs.writeFileSync(join(root,'package.json'),JSON.stringify({name:'read-together',version:'1.0.0'}))
  const run=()=>spawnSync(process.execPath,[join(pkg,'upgrade.cjs')],{cwd:root,encoding:'utf8',env:{}})
  const out=run()
@@ -43,7 +43,10 @@ for(const problem of ['lost','quote','race','link','unknown']){
   const {src,dest,file,put}=setup(t)
   if(problem==='lost')fs.unlinkSync(join(src,'books/second/chapters/1.json'))
   if(problem==='quote')put('annotations/first.json',[{id:'n',seq:0,startOff:0,endOff:1,quote:'错'}])
-  if(problem==='link')fs.symlinkSync(join(src,'state.json'),join(src,'other.json'))
+  if(problem==='link'){
+   if(process.platform==='win32')fs.symlinkSync(join(src,'books'),join(src,'other'),'junction')
+   else fs.symlinkSync(join(src,'state.json'),join(src,'other.json'))
+  }
   if(problem==='unknown')put('notes.json',[])
   const notes=fs.readFileSync(join(src,'annotations/first.json'))
   assert.throws(()=>upgrade(src,dest,s=>{if(s==='正在升级'&&problem==='race')put('state.json',{books:{}})}))

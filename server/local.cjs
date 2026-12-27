@@ -100,6 +100,9 @@ if(require.main===module){
  const server=localServer(path.join(dir,'room.sqlite'),process.env.ROOM_PASSWORD,settings(process.env))
  const port=Number(process.env.ROOM_PORT||41863)
  server.listen(port,'127.0.0.1',()=>process.send?.({port:server.address().port}))
- process.once('SIGTERM',()=>server.close(()=>process.exit(0)))
+ const stop=()=>server.close(()=>process.exit(0))
+ process.once('SIGTERM',stop)
+ // Terminating a Windows launcher can close IPC without delivering SIGTERM.
+ if(process.platform==='win32'&&process.send)process.once('disconnect',stop)
 }
 module.exports={localServer}

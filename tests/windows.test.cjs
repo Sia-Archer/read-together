@@ -1,0 +1,81 @@
+'use strict'
+const test=require('node:test'),assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path'),{join}=path
+const {execFileSync,spawnSync}=require('node:child_process')
+const {setup}=require('./fixture.cjs')
+const {protect}=require('../windows.cjs')
+const {upgrade,cli}=require('../upgrade.cjs')
+const win=(name,fn)=>test(name,{skip:process.platform!=='win32'},fn)
+function grantRead(file){
+ execFileSync(join(process.env.SystemRoot,'System32','icacls.exe'),[file,'/grant','*S-1-5-32-545:R'],{windowsHide:true})
+}
+
+win('private migration and backups inherit only the user ACL, refuse shared output',t=>{
+ const {src,root,dest,file}=setup(t)
+ const shared=join(root,'他人可读')
+ protect([shared,'dir',true])
+ grantRead(shared)
+ assert.throws(()=>upgrade(src,shared,()=>{}),/私有权限/)
+ assert.deepEqual(fs.readdirSync(shared),[])
+ upgrade(src,dest,()=>{})
+ const backup=join(dest,fs.readdirSync(dest).find(v=>v.startsWith('backup-')))
+ protect([dest,'dir'],[file,'file'],[backup,'dir'],[join(backup,'library.json'),'file'])
+})
+win('profile ACL rejects a second reader and hard links, even in a private directory',t=>{
+ const {root}=setup(t)
+ const dir=join(root,'profiles'),file=join(dir,'profile.json')
+ protect([dir,'dir',true])
+ fs.writeFileSync(file,'{}')
+ protect([dir,'dir'],[file,'file'])
+ fs.linkSync(file,join(dir,'alias'))
+ assert.throws(()=>protect([file,'file']),/私有权限/)
+ const other=join(dir,'other.json')
+ fs.writeFileSync(other,'{}')
+ grantRead(other)
+ assert.throws(()=>protect([other,'file']),/私有权限/)
+})
+win('case variants and junctions cannot put a new library inside the source',t=>{
+ const {src,root}=setup(t)
+ const before=fs.readdirSync(src)
+ assert.throws(()=>upgrade(src,join(src.toUpperCase(),'new')),/重叠/)
+ const link=join(root,'alias')
+ fs.symlinkSync(src,link,'junction')
+ assert.throws(()=>upgrade(src,join(link,'new')),/私有权限/)
+ assert.deepEqual(fs.readdirSync(src),before)
+})
+win('an aliased launch lease cannot be opened as SQLite',async t=>{
+ const {root}=setup(t)
+ const lock=join(root,'.room.launch.sqlite')
+ protect([lock,'file',true])
+ fs.linkSync(lock,join(root,'alias'))
+ await assert.rejects(cli(['--open',join(root,'room')],undefined,{ready(){}}),/私有权限/)
+ assert.equal(fs.statSync(lock).size,0)
+})
+win('reopening a library with a shared database refuses to start or replace it',async t=>{
+ const {root,src}=setup(t)
+ const program=join(root,'书房'),data=join(root,'.rt2-test','data')
+ protect([program,'dir',true],[path.dirname(data),'dir',true])
+ upgrade(src,data,()=>{})
+ fs.symlinkSync(data,join(program,'.private'),'junction')
+ const file=join(data,'room.sqlite')
+ const before=fs.readFileSync(file)
+ grantRead(file)
+ await assert.rejects(cli(['--open',program],'synthetic-test-password',{ready(){}}),/私有权限/)
+ assert.deepEqual(fs.readFileSync(file),before)
+ assert.equal(fs.realpathSync(join(program,'.private')),data)
+})
+win('cmd launchers preserve options and quoted paths from another directory',t=>{
+ const {root}=setup(t)
+ const kit=join(root,'新版 [A] & B'),dest=join(root,'我的书房 & 书架')
+ fs.mkdirSync(kit)
+ fs.writeFileSync(join(kit,'start.cjs'),'process.stdout.write(JSON.stringify(process.argv.slice(2)))')
+ for(const [name,options] of [['启动书房',[]],['重新设置',['--configure']],['一键更新',['--update']]]){
+  const file=join(kit,name+'.cmd')
+  fs.copyFileSync(join(__dirname,'..',name+'.cmd'),file)
+  const result=spawnSync(join(process.env.SystemRoot,'System32','cmd.exe'),
+   ['/d','/s','/c','""'+file+'" "'+dest+'""'],{cwd:root,encoding:'utf8',windowsHide:true,
+    windowsVerbatimArguments:true,env:{PATH:path.dirname(process.execPath)},timeout:10000})
+  assert.equal(result.status,0,result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout),[...options,dest])
+ }
+})
