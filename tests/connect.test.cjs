@@ -307,3 +307,38 @@ test('direct model: wizard, routing, failure, retries and original selection wri
  const replies=c=>api.snapshot(c).data.books.flatMap(b=>b.notes.flatMap(n=>n.messages.filter(m=>m.text==='回到这里。').map(()=>n.id)))
  assert.deepEqual(replies('mcp'),['line']);assert.deepEqual(replies('chatgpt'),[])
 })
+
+test('optional sequential reads advance only the writable MCP companion',t=>{
+ const api=openLibrary(':memory:')
+ t.after(()=>api.close())
+ const previous=process.env.ROOM_AUTO_ADVANCE
+ t.after(()=>{if(previous===undefined)delete process.env.ROOM_AUTO_ADVANCE;else process.env.ROOM_AUTO_ADVANCE=previous})
+ const activity={offset:1,progress:20,status:0,group:'',marks:[],visits:[],trash:false,finished:[]}
+ api.patch(api.snapshot('mcp').etag,{books:[{id:'one',create:{title:'Test',author:'',text:'abc🌙'},activity,lines:[]}]})
+ const read=(args={},write=true,c='mcp')=>rpc(api,c,msg('tools/call',{name:'read_book',arguments:{book_id:'one',...args}}),write).result.structuredContent
+ const hints=write=>rpc(api,'mcp',msg('tools/list'),write).result.tools.find(t=>t.name==='read_book').annotations
+ delete process.env.ROOM_AUTO_ADVANCE
+ assert.equal(read().companion,0)
+ assert.equal(hints(true).readOnlyHint,true)
+ process.env.ROOM_AUTO_ADVANCE='1'
+ assert.equal(hints(false).readOnlyHint,true)
+ assert.equal(hints(true).readOnlyHint,false)
+ assert.equal(hints(true).idempotentHint,false)
+ assert.equal(read({},false).companion,0)
+ assert.equal(read({},true,'chatgpt').companion,0)
+ assert.equal(read({limit:2}).companion,2)
+ assert.equal(read({offset:0}).companion,2)
+ assert.equal(read({offset:3}).companion,2)
+ assert.equal(read({offset:2,limit:2}).text,'c')
+ const end=read()
+ assert.equal(end.text,'🌙')
+ assert.equal(end.finished,true)
+ assert.equal(end.companion,3)
+ assert.deepEqual(end.progress,[20,100])
+ assert.throws(()=>api.companion('mcp','one',{offset:1,progress:20},2))
+ const saved=api.snapshot('mcp').data.books[0]
+ assert.equal(saved.aiOffset,3)
+ assert.equal(saved.offset,1)
+ assert.deepEqual(saved.aiVisits,[])
+ assert.equal(api.snapshot('chatgpt').data.books[0].aiOffset,undefined)
+})
