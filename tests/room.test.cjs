@@ -3,10 +3,57 @@ const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {openLibrary}=require('../server/library.cjs')
+const {localServer}=require('../server/local.cjs')
+const {randomUUID}=require('node:crypto')
 const activity={progress:30,group:'',status:0,visits:[],finished:[],marks:[4],trash:false,offset:4}
 const create={title:'同名书',author:'测试',text:'同一句\n同一句'}
 const line={id:'L',start:4,end:7,at:1,by:0,messages:[{by:0,text:'第二处',at:1}]}
 const volumes=['A','B'].map(id=>({id,create,activity,lines:id==='A'?[line]:[]}))
+test('one discussion follows the snapshot across channels, AI roots and partial replies',t=>{
+ const api=openLibrary(':memory:')
+ t.after(api.close)
+ const rev=api.patch(api.snapshot('mcp').etag,{books:volumes})
+ const target={book_id:'A',selection_id:'L'}
+ const poll=()=>api.replies('mcp',target)
+ api.companion('chatgpt','A',{reply:{line:'L',text:'other channel',event:'e',at:2}})
+ assert.deepEqual(poll(),{etag:rev,messages:[]})
+ assert.throws(()=>api.replies('mcp',{...target,book_id:'B'}),{status:404})
+ assert.throws(()=>api.replies('mcp',{...target,channel:'chatgpt'}),{status:400})
+ const root=api.annotate('mcp','A',{by:1,event:'root',start:0,end:3,quote:'同一句',text:'另一条批注'})
+ assert.throws(()=>api.replies('chatgpt',{book_id:'A',selection_id:root}),{status:404})
+ assert.equal(api.replies('mcp',{book_id:'A',selection_id:root}).messages[0].text,'另一条批注')
+ for(const index of [0,1]){
+  api.annotate('mcp','A',{by:1,line:'L',event:'p'+index,text:'片段'+index,part:{batch:'batch',index,final:index===1}})
+  const note=api.snapshot('mcp').data.books[1].notes.find(n=>n.id==='L')
+  assert.deepEqual(poll(),{etag:rev,messages:note.messages.filter(m=>m.by)})
+  assert.equal(poll().messages[0].text,index?'片段0片段1':'片段0')
+ }
+ api.patch(rev,{books:[{id:'A',activity:{...activity,trash:true},lines:[]}]})
+ assert.throws(poll,{status:404})
+})
+test('reply polling requires authentication and same origin, and tracks reader edits',async t=>{
+ const password=randomUUID(),server=localServer(':memory:',password)
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(()=>new Promise(resolve=>server.close(resolve)))
+ const origin='http://127.0.0.1:'+server.address().port
+ const headers={origin,authorization:'Basic '+Buffer.from('reader:'+password).toString('base64'),'content-type':'application/json'}
+ const poll=(extra={})=>fetch(origin+'/replies',{method:'POST',headers:{...headers,...extra},
+  body:JSON.stringify({book_id:'A',selection_id:'L'})})
+ assert.equal((await poll({authorization:''})).status,401)
+ assert.equal((await poll({origin:'https://else.invalid'})).status,403)
+ assert.equal((await poll()).status,404)
+ const tag=r=>r.headers.get('x-room-revision')
+ const patch=(rev,books)=>fetch(origin+'/room',{method:'PATCH',headers:{...headers,'if-match':rev},body:JSON.stringify({books})})
+ const saved=await patch(tag(await fetch(origin+'/room',{headers})),volumes)
+ const first=await poll()
+ assert.equal(first.status,200)
+ assert.equal(tag(first),tag(saved))
+ assert.match(first.headers.get('cache-control'),/no-store/)
+ assert.deepEqual(await first.json(),{messages:[]})
+ const next=await patch(tag(saved),[{id:'B',activity:{...activity,progress:40},lines:[]}])
+ assert.notEqual(tag(next),tag(first))
+ assert.equal(tag(await poll()),tag(next))
+})
 test('reopen, same title, repeated quote, channel isolation, retries and stale writes',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'room-'))
  const file=path.join(dir,'books.sqlite')

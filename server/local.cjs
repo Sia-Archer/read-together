@@ -50,6 +50,13 @@ function localServer(file,password,config={}){
     if(req.headers.origin!=='http://'+host)return end(403)
     return send(res,await share(library,config.bridge,await json(req)))
    }
+   if(req.url==='/replies'&&req.method==='POST'){
+    if(req.headers.origin!=='http://'+host)return end(403)
+    const {etag,messages}=library.replies('mcp',await json(req,1024))
+    // This is the room write token, not a cache validator for the replies.
+    res.setHeader('X-Room-Revision',etag)
+    return send(res,{messages})
+   }
    const asset=files.get(req.url)
    if(asset&&req.method==='GET'){
     res.setHeader('Content-Type',asset.type+'; charset=utf-8')

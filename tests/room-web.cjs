@@ -6,7 +6,7 @@ const {randomUUID}=require('node:crypto')
 const {localServer}=require('../server/local.cjs')
 
 ;(async()=>{
- const password=randomUUID(),server=localServer(':memory:',password)
+ const password=randomUUID(),mcp=randomUUID(),server=localServer(':memory:',password,{tokens:{mcp}})
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
  try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -54,10 +54,23 @@ const {localServer}=require('../server/local.cjs')
   assert(await p.evaluate(()=>db.faces[0].startsWith('data:image/jpeg;base64,')))
   console.log('PASS weak GET, stripped PATCH, profile save twice, reload and stale write rejection')
   await p.evaluate(()=>thread('L'))
-  const poll=p.waitForResponse(url)
+  await p.fill('#reply textarea','未发送的草稿')
+  const reply=await fetch(origin+'/mcp',{method:'POST',headers:{authorization:'Bearer '+mcp,'content-type':'application/json'},
+   body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'reply_to_shared_line',
+    arguments:{book_id:'A',selection_id:'L',event_id:'event',text:'收到'}}})})
+  assert(!(await reply.json()).result.isError)
+  const loads=[]
+  const track=req=>{if(req.url()===url&&req.method()==='GET')loads.push(req.url())}
+  p.on('request',track)
+  const poll=p.waitForResponse(origin+'/replies')
   await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
-  await (await poll).finished()
-  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  const response=await poll
+  assert.deepEqual(response.request().postDataJSON(),{book_id:'A',selection_id:'L'})
+  assert.deepEqual((await response.json()).messages.map(m=>m.text),['收到'])
+  await p.waitForFunction(()=>document.querySelector('.replyLine p')?.textContent==='收到')
+  p.off('request',track)
+  assert.deepEqual(loads,[])
+  assert.equal(await p.inputValue('#reply textarea'),'未发送的草稿')
   assert.equal(await p.textContent('#sheet [role=status]'),'')
   await click('close')
   await click('read')
