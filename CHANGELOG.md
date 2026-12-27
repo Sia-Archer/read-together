@@ -1,0 +1,41 @@
+# 更新日志 · What’s new
+
+[如何更新](docs/quick-start.md) · [Update instructions](README.en.md#getting-started)
+
+本机安装的版本号在安装目录的 `package.json` 里，查看 `kitRevision`。更新前先停止书房、备份数据，再从新版解压目录运行「一键更新」：Windows 用 `.cmd`，macOS 用 `.command`，Linux 用 `sh 一键更新.command`。
+
+For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
+
+## rev19 · AI 接着读 / Resume reading
+
+通过普通 MCP 连接、有写权限的 AI 顺读时会自动记住下一段。比如读到第三章，回头查第一章的一句话，接着读时仍从第三章继续。读者自己的进度不变。只读连接和 ChatGPT 组件的行为不变。
+
+更新后重新连接 MCP 客户端，刷新工具列表即可，不需要另开开关。[接入和重试说明](docs/chat.md#mcp-共读者自动续读)
+
+MCP companions with write access now save the next passage automatically. Searches and lookups elsewhere leave the bookmark alone. Your own progress, read-only connections and the ChatGPT component are unchanged. Reconnect your MCP client to refresh its tools.
+
+感谢 / Thanks to [lykketutu · #5](https://github.com/Sia-Archer/read-together/pull/5)
+
+## rev18 · Windows 本机安装 / Windows support
+
+Windows 用户可以双击启动、更新书房或重新设置密码，也可以迁移旧书库。需要 Node.js 24 或更高版本、Windows PowerShell 和本机 NTFS 目录。macOS 和 Linux 的启动方式不变。
+
+Windows users can launch, update, reset the password and migrate an existing library using the included scripts. macOS and Linux startup steps are unchanged.
+
+感谢 / Thanks to [yylinchuan · #4](https://github.com/Sia-Archer/read-together/pull/4)
+
+## rev17 · 等待回复更省流量 / Smaller reply checks
+
+自部署网页版等待 AI 回复时，只刷新当前划线的讨论，不再每次重新下载整个书库。
+
+While waiting for an AI reply, the self-hosted web reader checks only the current discussion instead of fetching the entire library.
+
+感谢 / Thanks to [yylinchuan · #3](https://github.com/Sia-Archer/read-together/pull/3)
+
+## rev16 · 翻页和资料保存 / Page turns and profile edits
+
+修复部分屏幕上连续翻页后文字逐渐偏移的问题。修复部分反向代理下改昵称或头像反复报 412 的问题，仍会拦截真正冲突的修改。
+
+Fixed page drift on some screens and repeated 412 errors when saving names or avatars behind certain proxies. Conflicting edits are still detected.
+
+感谢 / Thanks to [wanyu445 · #1](https://github.com/Sia-Archer/read-together/issues/1) · [#2](https://github.com/Sia-Archer/read-together/issues/2)

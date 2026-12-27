@@ -203,13 +203,17 @@ function openLibrary(file){
   })
  }
  // Internal API only: the browser cannot post progress or messages as an AI.
- function companion(c,book,change){
+ function companion(c,book,change,expectedOffset){
   channel(c)
   check(id(book))
   fields(change,['progress','reply','offset','span','page'])
   return transaction(true,()=>{
    const volume=q('SELECT body,activity FROM volumes WHERE id=?').get(book)
    check(volume&&!JSON.parse(volume.activity).trash,404)
+   if(expectedOffset!==undefined){
+    const current=q('SELECT position FROM cursors WHERE volume=? AND channel=?').get(book,c)
+    check((current?.position??0)===expectedOffset,409)
+   }
    if('progress' in change){
     check(percent(change.progress))
     q('INSERT OR REPLACE INTO companions VALUES(?,?,?)').run(book,c,change.progress)

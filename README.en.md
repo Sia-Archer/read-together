@@ -6,6 +6,8 @@ Read the same book with your AI. You can be on chapter three while your reading 
 
 **[Try it online](https://sia-archer.github.io/read-together/) · [Screenshots](https://sia-archer.github.io/read-together/preview/) · [Download 2.0 (ZIP)](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [Install and update](#getting-started) · [License](LICENSE)**
 
+**[What’s new · rev19](CHANGELOG.md)**　MCP companions with write access now save their place as they read. Looking back or searching won’t move it.
+
 [![A conversation beside a line about a flower tucked inside an old book](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 
 The demo comes with six sample books. Select a passage and tap **给共读者看** (Share with your reading partner) to see a preset reply beside it. No installation or AI connection is needed. Import and export are disabled in the demo.

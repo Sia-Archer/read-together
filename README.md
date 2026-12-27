@@ -6,6 +6,8 @@
 
 **[在线试读](https://sia-archer.github.io/read-together/) · [界面预览](https://sia-archer.github.io/read-together/preview/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
 
+**[最近更新 · rev19](CHANGELOG.md)**　有写权限的 MCP 共读者顺读时自动保存进度，回看和搜索不改变进度。
+
 [![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 
 在线试读有 6 本样书，打开就能读。选中一句，点「给共读者看」，就能在原句旁看到预设回复。试读无需安装，不连接你的 AI，也不支持导入或导出。

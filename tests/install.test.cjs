@@ -43,8 +43,32 @@ async function offline(t){
   const result=await fetch(url,{method:'PATCH',headers:{...headers,origin,'Content-Type':'application/json','If-Match':tag},body:JSON.stringify(change)})
   assert.equal(result.status,204)
  }
- return {root,src:f.src,start,stop,put}
+ return {root,src:f.src,start,stop,put,port}
 }
+test('installed MCP remembers the next passage across restarts without moving the reader',async t=>{
+ const {start,stop,put,port}=await offline(t)
+ const env={ROOM_MCP_TOKEN:randomUUID()}
+ const call=async (name,args)=>{
+  const response=await fetch('http://127.0.0.1:'+port+'/mcp',{
+   method:'POST',headers:{authorization:'Bearer '+env.ROOM_MCP_TOKEN,'content-type':'application/json',accept:'application/json, text/event-stream'},
+   body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:{book_id:'one',...args}}})
+  })
+  assert.equal(response.status,200)
+  const {result}=await response.json()
+  return result.structuredContent
+ }
+ await start('open',env)
+ await put({books:[{id:'one',create:{title:'顺读',author:'测试',text:'甲乙丙丁戊己'},
+  activity:{progress:0,offset:0,group:'',status:0,visits:[],marks:[],trash:false,finished:[]},lines:[]}]})
+ assert.equal((await call('read_book',{limit:2})).text,'甲乙')
+ await stop()
+ const {books:[book]}=await start('open',env)
+ assert.equal(book.aiOffset,2)
+ assert.equal(book.offset,0)
+ assert.equal((await call('search_book',{query:'己'})).matches[0].start,5)
+ assert.equal((await call('read_book',{offset:0,limit:1})).text,'甲')
+ assert.equal((await call('read_book',{limit:2})).text,'丙丁')
+})
 test('CLI fresh private install then offline 2.x update',async t=>{
  const {root,start,stop}=await offline(t)
  const fresh=await start('--install',{ROOM_READER_NAME:'  小鱼 ',ROOM_COMPANION_NAME:'白鹭'})
@@ -128,8 +152,8 @@ test('quick migrate copies 1.0; local upgrade retains old tree, names and licens
  const old=fs.realpathSync(join(root,'.private'))
  const pkg=join(root,'package.json')
  const currentKit=JSON.parse(fs.readFileSync(pkg,'utf8'))
- assert(currentKit.kitRevision>=18)
- fs.writeFileSync(pkg,JSON.stringify({...currentKit,kitRevision:17}))
+ assert(currentKit.kitRevision>=19)
+ fs.writeFileSync(pkg,JSON.stringify({...currentKit,kitRevision:18}))
  fs.writeFileSync(join(root,'site/room.js'),'old')
  assert.deepEqual(await start(update),first)
  assert.deepEqual(JSON.parse(fs.readFileSync(pkg,'utf8')),currentKit)
@@ -148,7 +172,8 @@ test('quick migrate copies 1.0; local upgrade retains old tree, names and licens
  assert.equal(commands(readme).length,2)
  assert.deepEqual(commands(english),commands(readme))
  for(const [_,name,file] of previews)assert(english.includes('/preview/'+name+'.jpg)]('+file+')'))
- for(const f of ['README.md','README.en.md','LICENSE','docs/chat.md','docs/quick-start.md',...images])
+ assert(readme.includes('](CHANGELOG.md)')&&english.includes('](CHANGELOG.md)'))
+ for(const f of ['README.md','README.en.md','CHANGELOG.md','LICENSE','docs/chat.md','docs/quick-start.md',...images])
   assert.deepEqual(fs.readFileSync(join(root,f)),fs.readFileSync(join(__dirname,'..',f)))
  await stop()
  assert.deepEqual(await start(update),first);await stop()
