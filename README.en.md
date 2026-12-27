@@ -39,11 +39,13 @@ View either person’s activity or select **一起** (Together) to see both. Eac
 
 ## Getting started
 
-Read Together runs on macOS and Linux. The interface and setup prompts are in Chinese. On first launch, set a password of at least 16 characters and choose nicknames. At the AI connection prompt, enter **1** to connect a model directly, **2** to use an existing chat, or press **Enter** to read on your own.
+Read Together runs on macOS, Linux and Windows. The interface and setup prompts are in Chinese. On first launch, set a password of at least 16 characters and choose nicknames. At the AI connection prompt, enter **1** to connect a model directly, **2** to use an existing chat, or press **Enter** to read on your own.
+
+**Windows** users need Node.js 24 or later on PATH, Windows PowerShell 5.1 and a local NTFS folder. Extract the ZIP and double-click `启动书房.cmd` as your regular user. Use `一键更新.cmd` from a new ZIP to update, or `重新设置.cmd` to change your password or chat connection.
 
 Open the address shown in the terminal (by default, http://127.0.0.1:41863/) and sign in as `reader` with your password. Keep the terminal open while reading. **Before updating, press Ctrl+C to stop the library and back up your data.**
 
-### From the terminal (Git required)
+### macOS and Linux from the terminal (Git required)
 
 **Install** — download the code and start the library with one command.
 
@@ -59,7 +61,7 @@ Next time, run `sh "$HOME/read-together-src/启动书房.command"` to reopen you
 cd "$HOME/read-together-src" && git pull --ff-only && sh 一键更新.command
 ```
 
-### From a ZIP file (no Git required)
+### macOS and Linux from a ZIP file (no Git required)
 
 Extract the ZIP. On macOS, double-click the relevant file below. On Linux, run `sh` followed by the filename from the extracted folder, for example `sh 启动书房.command`.
 

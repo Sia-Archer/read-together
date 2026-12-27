@@ -1,8 +1,15 @@
 'use strict'
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{join}=path
+// Test hooks run in registration order. On Windows, close all databases and
+// stop the child servers before removing their files at the end of this suite.
+const pending=[]
+require('node:test').after(()=>{
+ for(const root of pending)fs.rmSync(root,{recursive:true,force:true,maxRetries:5})
+})
 function setup(t){
  const root=fs.mkdtempSync(join(os.tmpdir(),'rt-update-'))
- t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+ if(process.platform==='win32')pending.push(root)
+ else t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
  const src=join(root,'data'),dest=join(root,'new','.private'),file=join(dest,'room.sqlite')
  function put(rel,data){
   const f=join(src,rel)

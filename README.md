@@ -39,9 +39,11 @@
 
 ## 开始使用
 
-Mac 和 Linux 都能用。首次启动时按提示设置密码和昵称；只想自己读，遇到 AI 连接提示直接回车。更新前先按 `Ctrl+C` 退出书房，备份书库。
+支持 macOS、Linux 和 Windows。首次启动时按提示设置密码和昵称，只想自己读，遇到 AI 连接提示直接回车。更新前先按 `Ctrl+C` 退出书房，备份书库。
 
-### 终端安装与更新（已安装 Git）
+**Windows** 请先安装 Node.js 24 或更高版本，解压 ZIP 后双击 `启动书房.cmd`。更新时双击新版包里的 `一键更新.cmd`，修改密码或聊天连接用 `重新设置.cmd`。用普通账户运行即可，详见[安装与备份恢复](docs/quick-start.md)。
+
+### macOS 和 Linux 终端安装与更新（已安装 Git）
 
 **一键安装** · 首次运行会下载代码并启动书房。
 
@@ -57,7 +59,7 @@ git clone https://github.com/Sia-Archer/read-together.git "$HOME/read-together-s
 cd "$HOME/read-together-src" && git pull --ff-only && sh 一键更新.command
 ```
 
-### 下载 ZIP（不用 Git）
+### macOS 和 Linux 下载 ZIP（不用 Git）
 
 解压后，Mac 双击下方的文件；Linux 在解压目录运行 `sh 文件名`。
 

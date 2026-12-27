@@ -141,7 +141,7 @@ test('quick migrate copies 1.0; local upgrade retains old tree, names and licens
  assert.deepEqual(images,previews.map(m=>'docs/images/'+m[1]+'.png'))
  const english=fs.readFileSync(join(root,'README.en.md'),'utf8')
  assert(readme.includes('[English](README.en.md)') && english.includes('[简体中文](README.md)'))
- const commands=s=>Array.from(s.matchAll(/```sh\n([^\n]+)\n```/g),m=>m[1])
+ const commands=s=>Array.from(s.matchAll(/```sh\r?\n([^\r\n]+)\r?\n```/g),m=>m[1])
  assert.equal(commands(readme).length,2)
  assert.deepEqual(commands(english),commands(readme))
  for(const [_,name,file] of previews)assert(english.includes('/preview/'+name+'.jpg)]('+file+')'))
