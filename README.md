@@ -37,11 +37,31 @@
 
 ## 开始使用
 
+Mac 和 Linux 都能用。首次启动时按提示设置密码和昵称；只想自己读，遇到 AI 连接提示直接回车。更新前先按 `Ctrl+C` 退出书房，备份书库。
+
+### 终端安装与更新（已安装 Git）
+
+**一键安装** · 首次运行会下载代码并启动书房。
+
+```sh
+git clone https://github.com/Sia-Archer/read-together.git "$HOME/read-together-src" && sh "$HOME/read-together-src/启动书房.command"
+```
+
+以后打开书房，运行 `sh "$HOME/read-together-src/启动书房.command"`，不用重新下载。
+
+**一键更新** · 适用于上面命令安装的 2.0，拉取新版后自动更新并启动。
+
+```sh
+cd "$HOME/read-together-src" && git pull --ff-only && sh 一键更新.command
+```
+
+### 下载 ZIP（不用 Git）
+
 解压后，Mac 双击下方的文件；Linux 在解压目录运行 `sh 文件名`。
 
-- **安装启动** · `启动书房.command`。第一次按提示设置密码和昵称，以后也用它打开书房。只想自己读，遇到连接提示直接回车。
-- **更新迁移** · `一键更新.command`。先备份并退出旧书房，再运行新版里的这个文件。不用重新导书。
-- **重新设置** · `重新设置.command`。更换密码、模型或聊天连接。
+- **安装或打开** · `启动书房.command`
+- **更新或迁移旧书库** · 下载并解压新版，运行新版里的 `一键更新.command`，不用重新导书。
+- **更换密码、模型或聊天连接** · `重新设置.command`
 
 [安装与备份恢复](docs/quick-start.md) · [连接自己的 AI](docs/chat.md) · [在 ChatGPT 里共读](docs/chat.md#在-chatgpt-里共读)
 
