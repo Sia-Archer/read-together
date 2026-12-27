@@ -74,6 +74,8 @@ function loadDemo(){
 }
 // Only send new texts, changed reader activity and changed human annotations.
 let synced
+// Older servers only return ETag. Never promote a weak tag to a strong one.
+const roomRevision=r=>r.headers.get('X-Room-Revision')||r.headers.get('ETag')
 function changesFor(next){
  const prefs={},books=[],prior=new Map(synced.books.map(b=>[b.id,b]))
  const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b)
@@ -118,7 +120,7 @@ function save(updateWeek=true,edit){
     const r=await fetch('/room',{method:'PATCH',headers:{'Content-Type':'application/json','If-Match':revision},body:JSON.stringify(delta)})
     if(r.status===409||r.status===412)blocked=true
     if(!r.ok)throw Error('write')
-    revision=r.headers.get('ETag');synced=snapshot
+    revision=roomRevision(r);synced=snapshot
     }
    }
    if(edit)edit(db)
@@ -170,7 +172,7 @@ async function boot(){
    db=await host.load();synced=structuredClone(db)
   }else{
    $('#edition').hidden=true;const r=await fetch('/room',{cache:'no-store'});if(!r.ok)throw Error('无法打开书房')
-   db=await r.json();synced=structuredClone(db);revision=r.headers.get('ETag')
+   db=await r.json();synced=structuredClone(db);revision=roomRevision(r)
   }
   tab=[0,1,2].find(t=>db.books.some(b=>!b.trash&&b.status===t))??0
   shelf()

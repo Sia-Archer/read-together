@@ -1,0 +1,89 @@
+'use strict'
+// Public reports #1 and #2. All books, photos and edits are local test data.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {randomUUID}=require('node:crypto')
+const {localServer}=require('../server/local.cjs')
+
+;(async()=>{
+ const password=randomUUID(),server=localServer(':memory:',password)
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ try{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  const origin='http://127.0.0.1:'+server.address().port,url=origin+'/room'
+  const headers={authorization:'Basic '+Buffer.from('reader:'+password).toString('base64')}
+  const initial=await fetch(url,{headers}),tag=initial.headers.get('etag')
+  assert.match(initial.headers.get('cache-control'),/no-transform/)
+  assert.equal(initial.headers.get('x-room-revision'),tag)
+  const put=(version,body)=>fetch(url,{method:'PATCH',headers:{...headers,origin,
+   'Content-Type':'application/json','If-Match':version},body:JSON.stringify(body)})
+  assert.equal((await put('W/'+tag,{books:[]})).status,412)
+  const create={title:'翻页测试',author:'合成',text:('翻页测试。'.repeat(8)+'\n').repeat(2000)}
+  const activity={progress:0,group:'',status:0,visits:[],finished:[],marks:[],trash:false,offset:0}
+  const lines=[{id:'L',start:0,end:4,at:1,by:0,messages:[{by:0,text:'标记',at:1}]}]
+  const seed=await put(tag,{books:[{id:'A',create,activity,lines}]})
+  assert.equal(seed.status,204)
+  const stale=seed.headers.get('etag')
+  const p=await browser.newPage({viewport:{width:420,height:800},httpCredentials:{username:'reader',password,origin}})
+  p.setDefaultTimeout(5500)
+  await p.clock.install()
+  // Model a CDN which weakens GET validators and strips them from 204 responses.
+  await p.route(url,async route=>{
+   const response=await route.fetch(),h=response.headers()
+   if(route.request().method()==='GET')h.etag='W/'+h.etag
+   else delete h.etag
+   await route.fulfill({response,headers:h})
+  })
+  const click=k=>p.locator('[data-act="'+k+'"]').first().click()
+  await p.goto(origin)
+  await click('stats')
+  for(const name of ['初次','再次']){
+   await click('faces')
+   await p.fill('[data-name="0"]',name)
+   if(name==='初次'){
+    const buffer=await p.locator('#profiles .face0').screenshot()
+    await p.setInputFiles('[data-face="0"]',{name:'test.png',mimeType:'image/png',buffer})
+    await p.waitForSelector('#profiles .face0 img')
+   }
+   await p.click('#profiles button')
+   await p.waitForSelector('#sheet',{state:'hidden'})
+  }
+  assert.equal((await put(stale,{books:[],prefs:{names:['旧窗口','旧名字']}})).status,412)
+  await p.reload();await p.waitForSelector('.fan')
+  assert.equal(await p.evaluate(()=>db.names[0]),'再次')
+  assert(await p.evaluate(()=>db.faces[0].startsWith('data:image/jpeg;base64,')))
+  console.log('PASS weak GET, stripped PATCH, profile save twice, reload and stale write rejection')
+  await p.evaluate(()=>thread('L'))
+  const poll=p.waitForResponse(url)
+  await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+  await (await poll).finished()
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  assert.equal(await p.textContent('#sheet [role=status]'),'')
+  await click('close')
+  await click('read')
+  const before=await p.evaluate(()=>revision)
+  await p.clock.fastForward(12000)
+  assert(await p.evaluate(()=>writing))
+  assert.notEqual(await p.evaluate(()=>revision),before)
+  assert((await (await fetch(url,{headers})).json()).books[0].visits.length)
+  console.log('PASS reply poll and 12-second reading activity save')
+  for(const width of [390,390.375,390.625]){
+   const result=await p.evaluate(width=>{
+    room.style.width=width+'px';room.resize()
+    const paper=document.querySelector('#paper')
+    const left=paper.parentElement.getBoundingClientRect().left+22
+    const errors=[]
+    for(const i of [0,1,100,200,pages-1]){
+     pageNo=i;flip(0)
+     const start=startOfPage(i)
+     const rects=[...paper.querySelectorAll('.para')].flatMap(el=>[...el.getClientRects()])
+     errors.push(Math.min(...rects.map(r=>Math.abs(r.left-left))))
+     if(pageAt(start)!==i||i&&pageAt(start-1)>=i)throw Error('wrong text offset on page '+i)
+    }
+    return {pages,errors}
+   },width)
+   console.log('width',width,result)
+   assert(result.pages>201&&result.errors.every(dx=>dx<.1))
+  }
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

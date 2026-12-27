@@ -56,10 +56,17 @@ function localServer(file,password,config={}){
     return res.end(asset.content)
    }
    if(req.url!=='/room')return end(404)
+   // A proxy may rewrite or drop the HTTP validator when compressing the body.
+   // Keep the original write token separate, including after a successful PATCH.
+   res.setHeader('Cache-Control','private, no-store, no-transform')
+   const version=tag=>{
+    res.setHeader('ETag',tag)
+    res.setHeader('X-Room-Revision',tag)
+   }
    if(req.method==='GET'){
     const {data,etag}=library.snapshot('mcp')
     res.setHeader('Content-Type','application/json; charset=utf-8')
-    res.setHeader('ETag',etag)
+    version(etag)
     return res.end(JSON.stringify(data))
    }
    if(req.method!=='PATCH')return end(405)
@@ -73,7 +80,7 @@ function localServer(file,password,config={}){
    }
    let data
    try{data=JSON.parse(Buffer.concat(chunks).toString())}catch{return end(400)}
-   res.setHeader('ETag',library.patch(req.headers['if-match'],data))
+   version(library.patch(req.headers['if-match'],data))
    end(204)
   }catch(e){if(!res.headersSent)end(e.status||500);else res.destroy()}
  })
