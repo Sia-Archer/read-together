@@ -33,6 +33,7 @@ function openLibrary(file){
  CREATE TABLE IF NOT EXISTS receipts(channel TEXT,event TEXT,inputs TEXT,line TEXT REFERENCES lines(id),PRIMARY KEY(channel,event));
  CREATE TABLE IF NOT EXISTS deliveries(event TEXT PRIMARY KEY,line TEXT REFERENCES lines(id),state TEXT,target TEXT);
  CREATE TABLE IF NOT EXISTS replies(line TEXT REFERENCES lines(id), channel TEXT, event TEXT, body TEXT, stamp INTEGER, PRIMARY KEY(channel,event));
+ CREATE INDEX IF NOT EXISTS replies_by_line ON replies(line,channel);
  `)
  const q=s=>sql.prepare(s)
  q('INSERT OR IGNORE INTO room VALUES(1,?,?)').run(randomUUID(),encode({names:['',''],faces:['',''],groups:[]}))
@@ -46,6 +47,37 @@ function openLibrary(file){
  }
  const meta=()=>q('SELECT * FROM room').get()
  const tag=r=>'"'+r.revision+'"'
+ function visibleNote(row,c){
+  const note=JSON.parse(row.annotation)
+  note.messages=note.messages.filter(m=>!m.channel||m.channel===c).map(({channel,...rest})=>rest)
+  if(row.messages){
+   for(const {channel,...m} of JSON.parse(row.messages)){
+    if(!channel||channel===c)note.messages.push({...m,archived:true})
+   }
+  }
+  return note
+ }
+ const replyMessage=row=>({by:1,text:row.body,at:row.stamp})
+ // Read the edit revision and one discussion together. AI replies can change
+ // without a new edit revision, including later parts of the same reply.
+ function replies(c,input){
+  channel(c)
+  fields(input,['book_id','selection_id'])
+  const {book_id:book,selection_id:line}=input
+  check(id(book)&&id(line))
+  return transaction(false,()=>{
+   const row=q(`SELECT l.annotation,h.messages,v.activity,room.revision FROM lines l
+    JOIN room ON room.singleton=1
+    JOIN volumes v ON v.id=l.volume LEFT JOIN history h ON h.line=l.id
+    WHERE l.volume=? AND l.id=? AND (h.scope IS NULL OR h.scope=?)`).get(book,line,c)
+   check(row&&!JSON.parse(row.activity).trash,404)
+   const messages=visibleNote(row,c).messages.filter(m=>m.by)
+   for(const r of q('SELECT body,stamp FROM replies WHERE line=? AND channel=? ORDER BY rowid').all(line,c)){
+    messages.push(replyMessage(r))
+   }
+   return {etag:tag(row),messages:messages.sort((a,b)=>a.at-b.at)}
+  })
+ }
  function snapshot(c){
   channel(c)
   return transaction(false,()=>{
@@ -65,18 +97,12 @@ function openLibrary(file){
    }
    for(const row of q(`SELECT lines.*,history.messages FROM lines LEFT JOIN history ON line=id
       WHERE scope IS NULL OR scope=? ORDER BY lines.rowid DESC`).all(c)){
-    const note=JSON.parse(row.annotation)
-    note.messages=note.messages.filter(m=>!m.channel||m.channel===c).map(({channel,...rest})=>rest)
-    if(row.messages){
-     for(const {channel,...m} of JSON.parse(row.messages)){
-      if(!channel||channel===c)note.messages.push({...m,archived:true})
-     }
-    }
+    const note=visibleNote(row,c)
     lines.set(note.id,note)
     volumes.get(row.volume).notes.push(note)
    }
    for(const row of q('SELECT * FROM replies WHERE channel=? ORDER BY rowid').all(c)){
-    lines.get(row.line)?.messages.push({by:1,text:row.body,at:row.stamp})
+    lines.get(row.line)?.messages.push(replyMessage(row))
    }
    for(const n of lines.values())n.messages.sort((a,b)=>a.at-b.at)
    return {etag:tag(state),data:{...JSON.parse(state.prefs),books}}
@@ -300,6 +326,6 @@ function openLibrary(file){
    q('UPDATE room SET revision=?,prefs=?').run(randomUUID(),encode(prefs))
   })
  }
- return {snapshot,patch,companion,lastPage,annotate,delivery,groupBooks,close:()=>sql.close()}
+ return {snapshot,replies,patch,companion,lastPage,annotate,delivery,groupBooks,close:()=>sql.close()}
 }
 module.exports={openLibrary}
