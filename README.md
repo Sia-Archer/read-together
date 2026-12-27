@@ -2,9 +2,9 @@
 
 和自己的 AI 共读一本书。你读到第三章，它读到第七章，各自的进度互不打扰。哪天又翻到那句划过线的话，还能看见当时你们聊了什么。
 
-**[在线试读](https://sia-archer.github.io/read-together/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
+**[在线试读](https://sia-archer.github.io/read-together/) · [界面预览](https://sia-archer.github.io/read-together/preview/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
 
-![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](docs/images/reading.png)
+[![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 
 在线试读有 6 本样书，打开就能读。选中一句，点「给共读者看」，就能在原句旁看到预设回复。试读无需安装，不连接你的 AI，也不支持导入或导出。
 
@@ -19,7 +19,7 @@
 
 手机和电脑打开同一座书房，就能接着上次的进度读。把书房连到 ChatGPT 后，也可以在对话里打开书架、翻页，和它聊起刚读到的那一段。
 
-![手机、电脑与 ChatGPT 中的书房：手机和电脑展示样书，ChatGPT 展示实机界面与示例对话](docs/images/screens.png)
+[![手机、电脑与 ChatGPT 中的书房：手机和电脑展示样书，ChatGPT 展示实机界面与示例对话](https://sia-archer.github.io/read-together/preview/screens.jpg)](docs/images/screens.png)
 
 - **把书放上架**：导入 TXT、Markdown、EPUB、DOCX 或带文字层的 PDF，也可以直接粘贴正文。
 - **整理书架**：按书名或作者搜索，自建分组，区分在读、未读和已读。误删的书可以从回收站找回。
@@ -31,7 +31,7 @@
 
 哪天读得最晚？那天手里是哪本书？从周报、月报翻到年报，或回看全部记录。沿着曲线点一天，就能看到那天的阅读时长、划线、批注和回复。
 
-![共读周报：阅读曲线、本周书目和特别的日子](docs/images/journal.png)
+[![共读周报：阅读曲线、本周书目和特别的日子](https://sia-archer.github.io/read-together/preview/journal.jpg)](docs/images/journal.png)
 
 可以单独看你或共读者的记录，也可以选「一起」。两个人都能设置头像和昵称，改名后，以前的批注也会显示新名字。
 
