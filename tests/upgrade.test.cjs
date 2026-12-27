@@ -26,6 +26,7 @@ test('one command: identify, back up, upgrade, reopen and write; repeat leaves d
  assert.equal(a.offset,5);assert.deepEqual(a.marks,[5])
  assert.equal(a.notes.length,1);assert.equal(a.notes[0].start,5)
  assert.deepEqual(a.notes[0].messages.map(x=>x.text),['笔记','codex'])
+ assert.deepEqual(api.replies('mcp',{book_id:a.id,selection_id:'line'}).messages,a.notes[0].messages.filter(m=>m.by))
  assert.deepEqual(g.data.books[1].notes.flatMap(n=>n.messages.map(x=>x.text)),['主动批注','笔记','chatgpt'])
  assert.throws(()=>api.companion('mcp','first',{reply:{line:'ai',text:'错误',event:'bad',at:1}}),{status:404})
  api.patch(m.etag,{books:[{id:a.id,lines:[{...a.notes[0],messages:[{by:0,text:'新笔记',at:Date.now()}]}]}]})

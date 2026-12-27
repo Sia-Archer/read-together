@@ -530,10 +530,11 @@ function thread(id,{preset=false}={}){
      }
      return
     }
-    const r=await fetch('/room',{cache:'no-store'})
-    if(!r.ok)throw Error()
+    const r=await fetch('/replies',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({book_id:b.id,selection_id:n.id})})
+    if(!r.ok&&r.status!==404)throw Error()
     if(!active())return
-    const saved=(await r.json()).books.find(x=>x.id===b.id)?.notes.find(x=>x.id===n.id)
+    const saved=r.ok?await r.json():null
     if(!active())return
     if(!saved||!revision||roomRevision(r)!==revision){waitForReply(false);hint.textContent='书房在别处有新修改，刷新页面后查看。';return}
     // Only merge AI replies; do not overwrite a draft or a concurrent reader edit.
