@@ -1,0 +1,100 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ try{
+ for(const width of [393,1280,320]){
+  const page=await browser.newPage({viewport:{width,height:width===320?700:860},hasTouch:true})
+  const err=[]
+  page.setDefaultTimeout(10000)
+  page.on('pageerror',e=>{err.push(e.message);console.log('error',e.message)})
+  page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:41862/')&&!r.url().startsWith('data:'))err.push('unexpected request')})
+  const click=key=>page.locator('[data-act="'+key+'"]').first().click()
+  async function drag(s,x,y){
+   await page.locator(s).first().scrollIntoViewIfNeeded();const r=await page.locator(s).first().boundingBox();const m=page.mouse
+   await m.move(r.x+r.width*x,r.y+r.height/2);await m.down();await m.move(r.x+r.width*y,r.y+r.height/2,{steps:12});await m.up();await page.waitForTimeout(350)
+  }
+  async function shot(name){
+   await page.waitForTimeout(400)
+   if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+width+'.png',fullPage:true})
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width)
+  }
+  await page.goto('http://127.0.0.1:41862/')
+  await page.waitForSelector('.fan');await shot('shelf')
+  const sampleOnly=async()=>{
+   assert.match(await page.innerText('dialog'),/仅限样书/)
+   assert.equal(await page.locator('dialog input,dialog textarea,dialog select').count(),0)
+   await click('close')
+  }
+  await click('add');await sampleOnly()
+  await click('manage');await click('paste');await sampleOnly()
+  await click('theme');assert.equal(await page.getAttribute('html','data-theme'),'pink');assert(!await page.locator('dialog').isVisible());await shot('pink');await click('stats')
+  await shot('stats');assert.match(await page.locator('.measures').innerText(),/3 时 45/)
+  await drag('canvas',.1,.7);assert(await page.locator('#peek').innerText())
+  const pixels=()=>page.locator('canvas').evaluate(c=>c.toDataURL())
+  const fri=await pixels()
+  await drag('canvas',.7,.36)
+  assert((await pixels())!==fri)
+  assert.equal(await page.getAttribute('.grid .sel','data-act'),'day:2')
+  const motion=await page.evaluate(async()=>{
+   const c=document.querySelector('canvas'), snaps=new Set([c.toDataURL()])
+   const x=()=>document.querySelector('.metrics i').getBoundingClientRect().left
+   const left=x()
+   document.querySelector('[data-act="metric:1"]').click()
+   const start=performance.now()
+   while(performance.now()-start<510){
+    await new Promise(requestAnimationFrame)
+    snaps.add(c.toDataURL())
+   }
+   return [c===document.querySelector('canvas'),snaps.size,x()-left]
+  })
+  assert(motion[0]&&motion[1]>=4&&motion[2]>25,JSON.stringify(motion))
+  console.log(width,'wave frames:',motion[1])
+  assert.equal(await page.getAttribute('.grid .sel','data-act'),'day:2')
+  assert.match(await page.locator('#peek').innerText(),/划线/)
+  await drag('canvas',.36,.64)
+  assert.equal(await page.getAttribute('.grid .sel','data-act'),'day:4')
+  assert((await page.innerText('#peek')).includes('划线 '+await page.locator('.grid .sel small').innerText()))
+  const pos=async i=>{const b=await page.locator('[data-act="metric:'+i+'"]').boundingBox();return [b.x+12,b.y+b.height/2]}
+  const a=await pos(1),b=await pos(2),c=await pos(3)
+  const before=await pixels()
+  await page.mouse.move(...a);await page.mouse.down()
+  await page.mouse.move(...c,{steps:8})
+  await page.waitForTimeout(55)
+  assert(before!==await pixels(),'wave should change before releasing pointer')
+  await page.mouse.move(...b,{steps:6});await page.mouse.up()
+  await page.waitForTimeout(480)
+  assert.equal(await page.getAttribute('.metrics .active','data-act'),'metric:2')
+  assert.match(await page.innerText('#peek'),/批注/)
+  await page.evaluate(()=>document.querySelector('[data-act="metric:0"]').click())
+  await page.waitForTimeout(100)
+  await click('metric:3');await page.waitForTimeout(95)
+  await click('metric:1');await page.waitForTimeout(500)
+  assert(before===await pixels(),'interrupted morph must settle on exactly the right curve')
+  await page.waitForSelector('.p0')
+  await click('metric:2');await click('person:2');await shot('both')
+  assert.equal(await page.getAttribute('.grid .sel','data-act'),'day:4')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await click('metric:0');await page.waitForTimeout(70)
+  const still=await pixels();await page.waitForTimeout(130);assert.equal(still===await pixels(),true)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.locator('.books button').first().click();await shot('single');await click('close')
+  await page.locator('dialog').waitFor({state:'hidden'})
+  await drag('.seg',.13,.36);await page.waitForSelector('.p1');await shot('month')
+  await drag('.measures',.9,.1);await page.waitForSelector('.p2');await shot('year')
+  await page.locator('[data-tab="3"]').click();await page.waitForSelector('.p3')
+  await click('home');await click('theme');assert.equal(await page.getAttribute('html','data-theme'),'ivory');assert(!await page.locator('dialog').isVisible())
+  await page.reload();await page.waitForSelector('.fan');assert.equal(await page.getAttribute('html','data-theme'),'ivory')
+  await click('theme');assert.equal(await page.getAttribute('html','data-theme'),'night');assert(!await page.locator('dialog').isVisible())
+  await page.locator('.note').first().click();await shot('thread')
+  await click('origin');await shot('reader')
+  await page.keyboard.press('ArrowRight');await page.waitForTimeout(380);await page.keyboard.press('ArrowLeft');await page.waitForTimeout(380)
+  await page.evaluate(()=>{const t=document.querySelector('#paper span').firstChild;const s=getSelection();s.setBaseAndExtent(t,0,t,Math.min(t.length,9))})
+  await click('share');await page.waitForSelector('.thread')
+  await page.locator('.thread').getByText(/我也在这里停了一下/).waitFor()
+  await click('close')
+  await click('exit');await click('bookmenu');await click('paste')
+  await sampleOnly()
+  assert.deepEqual(err,[]);console.log(width,'OK');await page.close()
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
