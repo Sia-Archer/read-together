@@ -75,8 +75,6 @@ Guides in Chinese: [Installation, backup and recovery](docs/quick-start.md) · [
 
 You may use the covered original work for free for personal purposes and modify it privately. Keep the attribution intact. Commercial use, deployment for others, redistribution of installation packages and publication of rebranded versions require prior written permission. Please share the official links instead.
 
-This license covers new original work in 2.0 that Sia-Archer has the right to license: the launch and update scripts, `server/`, `site/`, `tests/` and user documentation. Screenshots, sample books and covers are for display with Read Together only, not for separate reuse. Earlier versions and third-party materials retain their respective licenses. You don’t need to credit the project when exporting or sharing your own writing separately.
-
 ---
 
 Before I lent you that book, I made sure to tuck a pencil between its pages.

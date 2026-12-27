@@ -217,7 +217,7 @@ function upgrade(source,dest,log=console.log){
   log('书库升级完成')
  }finally{fs.rmSync(lock,{recursive:true,force:true})}
 }
-const revision=14
+const revision=15
 const runtime=['LICENSE','README.md','README.en.md','docs/quick-start.md','docs/chat.md','server/extract.py','server/import.cjs','server/import-ui.js','server/connect.cjs','server/widget.html','server/mcp.cjs','server/linked.cjs','server/library.cjs','server/local.cjs','server/reading.cjs',
  'docs/images/reading.png','docs/images/screens.png','docs/images/journal.png',
  'site/index.html','site/ink.css','site/journal.js','site/reading.js','site/room.js','site/transfer.js']

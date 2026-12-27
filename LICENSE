@@ -11,6 +11,10 @@
 
 本协议适用于 Sia-Archer 有权许可、并在正式发布时明确指定适用本协议的 Read Together 2.0 新增原创内容，以下称“许可内容”。指定范围以随该版本公布的授权清单或文件中的明确许可标识为准。混合来源的文件，仅包括其中明确指定的部分。
 
+本版授权范围：启动与更新脚本、`server/`、`site/`、`tests/` 和使用文档中由 Sia-Archer 有权授权的 2.0 新增原创部分。演示截图、样书和封面仅随书房展示，不单独授权复用。旧版和第三方内容沿用各自的许可。单独导出或分享你自己写的文字，无须附上项目署名。
+
+This license covers new original work in 2.0 that Sia-Archer has the right to license: the launch and update scripts, `server/`, `site/`, `tests/` and user documentation. Screenshots, sample books and covers are for display with Read Together only, not for separate reuse. Earlier versions and third-party materials retain their respective licenses. You don’t need to credit the project when exporting or sharing your own writing separately.
+
 本协议自许可方正式发布相应版本并明确指定授权范围之日起，对该范围内的内容生效。仅能看到演示、访问试读页面或取得文件副本，不代表取得本协议以外的权利。
 
 ### 二、你可以怎样使用
