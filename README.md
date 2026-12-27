@@ -1,5 +1,7 @@
 # Read Together 2.0 · 共读书房
 
+**简体中文** · [English](README.en.md)
+
 和自己的 AI 共读一本书。你读到第三章，它读到第七章，各自的进度互不打扰。哪天又翻到那句划过线的话，还能看见当时你们聊了什么。
 
 **[在线试读](https://sia-archer.github.io/read-together/) · [界面预览](https://sia-archer.github.io/read-together/preview/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
