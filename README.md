@@ -2,7 +2,7 @@
 
 和自己的 AI 共读一本书。你读到第三章，它读到第七章，各自的进度互不打扰。哪天又翻到那句划过线的话，还能看见当时你们聊了什么。
 
-**[在线试读](https://sia-archer.github.io/read-together/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together-2/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
+**[在线试读](https://sia-archer.github.io/read-together/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
 
 ![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](docs/images/reading.png)
 
