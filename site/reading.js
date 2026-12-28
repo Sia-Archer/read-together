@@ -110,7 +110,8 @@ function bindTurn(leaf){
    {duration:260,easing:'cubic-bezier(.22,.72,.16,1)'},done)
  }
  area.onpointerdown=e=>{
-  if(e.isPrimary&&e.button===0&&allowed()&&!timer)start=e
+  if(!e.isPrimary){if(start)finish(0,true);return}
+  if(e.button===0&&allowed()&&!timer)start=e
  }
  area.onpointermove=e=>{
   if(e.pointerId!==start?.pointerId)return

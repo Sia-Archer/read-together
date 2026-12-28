@@ -6,6 +6,16 @@
 
 For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
 
+## rev21 · 手机输入与试读头像 / Mobile input and demo profiles
+
+调整手机搜索、批注和回复等输入框，避免键盘弹出时整页放大。限制双指缩放，阅读字号仍可在书中调节。
+
+在线试读的头像和名字只在当前页面预览，刷新后恢复默认。新版打开时会从本机样书记录中移除旧头像和名字，保留阅读进度和批注。自部署版仍可保存头像和名字。
+
+Mobile search, notes, and replies now use larger input text to avoid zoom on focus. Pinch zoom is restricted; font size is still adjustable in the reader.
+
+In the online demo, photos and names are temporary and reset on reload. Opening the updated demo removes old profile fields from local sample data without clearing progress or annotations. Self-hosted profiles still persist.
+
 ## rev20 · 共读记录 / Reading reports
 
 在月报里点选一天，再点或滑到周报，就能看到那一天所在的整周。没选日期或取消了选择，就回到本周。修复了横滑后马上点按有时没反应的问题。

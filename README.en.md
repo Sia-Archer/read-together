@@ -6,7 +6,7 @@ Read the same book with your AI. You can be on chapter three while your reading 
 
 **[Try it online](https://sia-archer.github.io/read-together/) · [Screenshots](https://sia-archer.github.io/read-together/preview/) · [Download 2.0 (ZIP)](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [Install and update](#getting-started) · [License](LICENSE)**
 
-**[What’s new · rev20](CHANGELOG.md)**　Switch from the monthly report to the week you selected, or to this week if you didn’t pick a day. Taps work immediately after a swipe.
+**[What’s new · rev21](CHANGELOG.md)**　Fixed unexpected zoom when searching on mobile. In the online demo, photos and names reset on reload.
 
 [![A conversation beside a line about a flower tucked inside an old book](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 

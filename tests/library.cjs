@@ -49,6 +49,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const dismissSearch=async(id,value)=>{
    const field=page.locator(id),key=page.locator(id+' + [aria-label="收起键盘"]')
    await field.tap()
+   assert(await field.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16))
+   assert.equal(await page.evaluate(()=>visualViewport.scale),1)
    if(value)await field.fill(value)
    if(id==='#kw')assert(!await page.locator('[data-act=clearQuery]').isVisible())
    await tapEdge(key,true)

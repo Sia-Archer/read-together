@@ -6,7 +6,7 @@
 
 **[在线试读](https://sia-archer.github.io/read-together/) · [界面预览](https://sia-archer.github.io/read-together/preview/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
 
-**[最近更新 · rev20](CHANGELOG.md)**　月报选好日期，切回周报就能看那一周；没选就回本周。滑动后可以马上点按。
+**[最近更新 · rev21](CHANGELOG.md)**　修复手机搜索时页面突然放大的问题。在线试读的头像和名字只在当前页面预览。
 
 [![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 
