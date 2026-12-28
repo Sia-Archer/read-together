@@ -270,7 +270,7 @@ function spread(){
  host.turn=null
  host.classList.toggle('shelf-grid',tab!==0||!list.length)
  if(tab||!list.length){
-  const msg=shelfQuery?'没有找到这本书':'这里还没有书'
+  const msg=shelfQuery?'没有找到这本书':'暂无书籍'
   host.innerHTML=(tab?`<div class="row"><small>${tab===1?'尚未开始':'已经读完'}</small><i></i><small>${list.length} 本</small></div>`:'')+
    (list.length?'<div class="shelf-cards">'+list.map(b=>`<button data-act="open:${b.id}">${cover(b)}<b>${html(b.title)}</b><small>${html(b.author)}</small><small class="row">${tab===2?'已读':'未开始'}<i></i>${tab===2?'100%':''}</small><progress value="${tab===2?100:0}" max="100"></progress></button>`).join('')+'</div>':'<p class="empty">'+msg+'</p>')
   return
@@ -356,7 +356,7 @@ function description(b){
  <small>${html(readerName(0))} · ${b.pos[0]}%<br>${html(readerName(1))} · ${b.pos[1]}%</small><div class="row"><small>共读 ${timeOf(sumTime(b))}</small><i></i>${action('read',started?'继续阅读':'开始阅读','','solid')}</div></div>
  <div class="row"><b>最近批注</b><i></i>${action('detail',annotated.length?'查看全部 · '+annotated.length:'查看全部')}</div>
  ${recent?`<button class="note" data-act="thread:${recent.id}"><q>${html(quote(b,recent))}</q>
- <small class="byline">${identity(recent.by)}<time>${stamp(last(recent))}</time>${repliesOf(recent).length} 条回复</small></button>`:'<small>这一页还安静着</small>'}`
+ <small class="byline">${identity(recent.by)}<time>${stamp(last(recent))}</time>${repliesOf(recent).length} 条回复</small></button>`:'<small>暂无批注</small>'}`
 }
 function stamp(t){
  const d=new Date(t)
@@ -390,7 +390,7 @@ function detail(){
  <div class="book-head">${cover(b)}<div>
  <div class="row"><strong>${html(b.title)}</strong><button data-act="statusMenu">${['在读','未开始','已读'][b.status]} ${icon('down')}</button></div>
  <small>${html(b.author)}</small>${action('read','阅读')}</div></div>
- <div class="book-history"><b>我们的共读记录</b><div class="pair">${progress}</div>
+ <div class="book-history"><b>共读记录</b><div class="pair">${progress}</div>
  <small>共读 ${duration?timeOf(duration):'尚未记录'}　 最近翻开 ${last?stamp(last):b.pos[0]?'时间未记录':'还没开始'}</small></div>
  ${segments(['书签','批注'],1)}${searchBox('filterNotes','搜索批注、引文、回复…')}<div id="entries"></div>`
  const search=searchField('filterNotes'),entries=$('#entries'),ordered=newestNotes(b),sections=contents(b)
@@ -398,7 +398,7 @@ function detail(){
  function renderEntries(){
   const q=search.value
   const items=notes?ordered.filter(n=>matches([quote(b,n),...n.messages.map(m=>m.text)].join(' '),q)).map(n=>noteCard(b,n,sections,q)):b.marks.map(p=>action('markPage:'+p,markLabel(b,p)+'　›','','entry'))
-  entries.innerHTML=items.join('')||'<small>'+(notes&&q?'没有匹配的批注':'这里还没有记录')+'</small>'
+  entries.innerHTML=items.join('')||'<small>'+(!notes?'暂无书签':q?'没有匹配的批注':'暂无批注')+'</small>'
  }
  search.oninput=renderEntries
  bindSegment(1,k=>{notes=!!k;search.parentElement.hidden=!notes;renderEntries()})
@@ -445,9 +445,9 @@ const commands={reload:()=>boot(),home:shelf,detail,manage,bookmenu:bookMenu,clo
   readerSheet('新建分组',`<form id="groupEditor">
    <div class="groupBody"><label for="groupName">分组名称</label>
     <div class="withKeys"><input id="groupName" autocomplete="off" placeholder="例如：睡前读" maxlength="32" enterkeyhint="done"></div>
-    ${rows?`<div class="row">放进这些书<i></i>可多选</div><div class="groupBooks">${rows}</div>`:''}
+    ${rows?`<div class="row">选择书籍<i></i>可多选</div><div class="groupBooks">${rows}</div>`:''}
    </div>
-   <button data-act="saveGroup" type="submit" disabled>建好啦</button>
+   <button data-act="saveGroup" type="submit" disabled>创建分组</button>
   </form>`,books.length?'groupList':'')
   const form=$('#groupEditor'),field=$('#groupName'),done=form.querySelector('[type=submit]')
   keyboardKey(field)

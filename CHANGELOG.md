@@ -6,6 +6,16 @@
 
 For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
 
+## rev22 · 书房提示 / Reader messages
+
+新建分组的按钮改为「创建分组」，可以同时选择要加入的书。没有书签或批注时，列表会直接说明。共读记录里，没读过也没有笔记的书不再显示「页边有记录」。
+
+等待回复时只显示三个点。发送失败、未连接或无法确认送达时，仍会显示提醒。
+
+The group editor now says “Select books” and “Create group”. Empty bookmark and note lists have shorter labels. Books without reading time or notes no longer appear to have margin notes.
+
+Three dots replace routine sending and delivery messages. Errors, missing connections, and unconfirmed delivery still show a notice.
+
 ## rev21 · 手机输入与试读头像 / Mobile input and demo profiles
 
 调整手机搜索、批注和回复等输入框，避免键盘弹出时整页放大。限制双指缩放，阅读字号仍可在书中调节。

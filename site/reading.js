@@ -562,22 +562,20 @@ function thread(id,{preset=false}={}){
    const key=b.id+':'+n.id+':'+(last?.at||n.at)
    const event_id=shareEvents.get(key)||UID()
    shareEvents.set(key,event_id)
-   hint.textContent='正在分享…'
+   hint.textContent=''
    waitForReply(true)
    let watching=false
    try{
     if(embedded){
-     hint.textContent=await host.share(b,n,reply_at)
+     await host.share(b,n,reply_at)
      watching=true
      watch()
-     const message=hint.textContent
-     setTimeout(()=>{if(hint.textContent===message)hint.textContent=''},3200)
      return
     }
     const res=await fetch('/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book_id:b.id,selection_id:n.id,event_id,reply_at})})
     if(!res.ok)throw Error()
     const {state}=await res.json()
-    hint.textContent=({model_auth:'模型密钥或权限有误',model_route:'请核对模型地址和名称',model_busy:'模型繁忙或额度不足',model_error:'模型未返回有效回答，请检查接入设置',model_unsaved:'模型已回答，未能写入原句',model_unknown:'模型连接中断或超时，未自动重发',unconfigured:last?.local?'回复已保存，未发送给'+readerName(1):'已保存 · 未连接聊天，未发送',rejected:'消息桥拒收',pending:'等待收件确认',unknown:'收件状态不明，请先检查目标聊天',accepted:'消息桥已接收，尚未确认送达',delivered:'已送达指定聊天',replied:readerName(1)+'已回复'})[state]
+    hint.textContent=({model_auth:'模型密钥或权限有误',model_route:'请核对模型地址和名称',model_busy:'模型繁忙或额度不足',model_error:'模型未返回有效回答，请检查接入设置',model_unsaved:'模型已回答，未能写入原句',model_unknown:'模型连接中断或超时，未自动重发',unconfigured:last?.local?'回复已保存，未发送给'+readerName(1):'已保存 · 未连接聊天，未发送',rejected:'消息桥拒收',pending:'等待收件确认',unknown:'收件状态不明，请先检查目标聊天',accepted:'消息桥已接收，尚未确认送达',delivered:'',replied:''})[state]??'发送状态不明，请先检查目标聊天'
     if(state==='replied')await refresh()
     else if(['accepted','delivered'].includes(state)){
      watching=true
@@ -781,8 +779,8 @@ function pageNotes(){
 
  function display(i){
   list.scrollTop=0
-  list.innerHTML=i?newestNotes(b).map(n=>noteCard(b,n,chapters)).join('')||'<small>还没有批注</small>':
-   b.marks.map(p=>action('jump:'+p,markLabel(b,p))).join('')||'<small>还没有书签，读到想停的地方再夹一枚</small>'
+  list.innerHTML=i?newestNotes(b).map(n=>noteCard(b,n,chapters)).join('')||'<small>暂无批注</small>':
+   b.marks.map(p=>action('jump:'+p,markLabel(b,p))).join('')||'<small>暂无书签</small>'
  }
  bindSegment(1,display);display(1)
 }

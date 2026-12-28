@@ -120,7 +120,6 @@ async function share(b,n,replyAt){
  lines.push('请把回复写在这句旁边。〔'+book+'划线 '+ref.selection_id+'〕')
  await ask('ui/message',{role:'user',content:[{type:'text',text:lines.join('\n')}]})
  if(key)lastShare={key,at:Date.now()}
- return '已交给当前对话，回复写入后可刷新查看。'
 }
 async function start(){
  const hello=await ask('ui/initialize',{appInfo:{name:'read-together',version:'2.0.0'},appCapabilities:{},protocolVersion:'2026-01-26'})
