@@ -2,7 +2,7 @@ const dayKey=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('/')
 const timeOf=ms=>{const n=Math.floor(ms/60000);return (n>=60?Math.floor(n/60)+' 时 ':'')+(ms>0&&!n?'不足 1':n%60)+' 分'}
 const sumTime=b=>b.visits.reduce((n,[l,r])=>n+r-l,b.minutes*60000)
 const periods=['周报','月报','年报','全部'],metrics=['阅读时长','划线','批注','回复']
-let period=0,date,person=0,metric=0,allDays;
+let period=0,date,person=0,metric=0,allDays,picked=-1;
 function collect(){
  let days=new Map()
  function row(t,b){
@@ -41,7 +41,12 @@ function stats(){
  show('stats');period=metric=person=0;date=new Date();if(demo&&!db.activeWeek)date.setDate(date.getDate()-(date.getDay()||7))
  allDays=collect()
  room.innerHTML=roomBar('共读记录','home',action('faces','编辑头像和名字','profileEdit'))+segments(periods,period)+'<div id="report"></div>'
- const choose=bindSegment(period,k=>{period=k;renderReport()})
+ const choose=bindSegment(period,k=>{
+  const day=period===1&&k===0&&picked>=0?new Date(date.getFullYear(),date.getMonth(),picked+1):null
+  if(k===0)date=day||new Date()
+  period=k
+  renderReport(day?(day.getDay()+6)%7:-1)
+ })
  swipe($('#report'),delta=>choose(Math.max(0,Math.min(3,period+delta))),'canvas, .grid, .metrics')
  renderReport()
 }
@@ -79,7 +84,8 @@ function renderReport(selected=-1){
   const ceiling=k?Math.max(1,...rows.map(r=>count(r,k,2))):Math.max(75,Math.ceil(Math.max(...values)/900000)*15)*60000
   return values.map(v=>v/ceiling)
  }
- let picked=selected, showDay, series, levels, animateTo, repaint, moving=0, canvas, dot;
+ picked=selected
+ let showDay, series, levels, animateTo, repaint, moving=0, canvas, dot;
  function plot(){
   const who=$('#authors')
   if(!who.children.length){
