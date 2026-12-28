@@ -25,11 +25,11 @@ Open the same library on your phone and computer to continue reading. Connect it
 
 [![Sample books on a phone and desktop, plus the library in ChatGPT with an example conversation](https://sia-archer.github.io/read-together/preview/screens.jpg)](docs/images/screens.png)
 
-- **Add your books.** Import TXT, Markdown, EPUB, DOCX or a PDF with selectable text. You can also paste the text directly.
+- **Import books.** Import TXT, Markdown, EPUB, DOCX or a PDF with selectable text. You can also paste the text directly.
 - **Organize your shelf.** Search by title or author, create groups and track what you’re reading, what’s unread and what you’ve finished. Restore accidentally deleted books from the trash.
-- **Read your way.** Adjust the type size and page color, bookmark pages and highlight across page breaks. Tap the page number to jump to a page or percentage.
-- **Bring your WeRead notes.** Paste notes from WeChat Reading into the matching book. Review which excerpts matched, which are duplicates and which couldn’t be found before importing.
-- **Keep a copy.** Export highlights, notes and conversations from one book or your whole library as Markdown, plain text or JSON.
+- **Reading settings.** Adjust the type size and page color, bookmark pages and highlight across page breaks. Tap the page number to jump to a page or percentage.
+- **Import WeRead notes.** Paste notes from WeChat Reading into the matching book. Review which excerpts matched, which are duplicates and which couldn’t be found before importing.
+- **Export reading records.** Export highlights, notes and conversations from one book or your whole library as Markdown, plain text or JSON.
 
 ## Your reading history
 
