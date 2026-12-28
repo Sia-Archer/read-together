@@ -71,7 +71,7 @@ function renderReport(selected=-1){
  <div class="layout"><div><div class="row measures"><div><small>阅读时长</small>${timeOf(total)}</div><div><small>阅读天数</small>${rows.filter(r=>r.ms).length} 天</div><div><small>读完</small>${finished.size} 本</div></div>
  <section class="chart"><div id="authors"></div><div id="plot"></div></section></div>
  <div><section class="volumes"><div class="row"><b>${['本周','本月','年度','全部'][period]}书目</b><i></i><small>${list.length} 本</small></div>
- <div class="books">${list.map(([b,t])=>`<button data-act="volume:${b.id}">${cover(b)}<b>${html(b.title)}</b><small>${t?timeOf(t):finished.has(b)?'已读完':'页边有记录'}</small></button>`).join('')}</div>${list.length?'':'<p class="empty">这一期还没有记录</p>'}</section>
+ <div class="books">${list.map(([b,t])=>`<button data-act="volume:${b.id}">${cover(b)}<b>${html(b.title)}</b><small>${t?timeOf(t):finished.has(b)?'已读完':b.notes.length?'有划线或批注':'暂无时长'}</small></button>`).join('')}</div>${list.length?'':'<p class="empty">暂无阅读记录</p>'}</section>
  ${rows.length?'<section><b>特别的日子</b>'+peak('读得最久',r=>r.ms,r=>timeOf(r.ms))+peak('读到最晚',r=>r.late+1,r=>r.stop.toTimeString().slice(0,5),r=>r.last)+peak('批注最多',notes,r=>notes(r)+' 条')+'</section>':''}</div></div>
  <div class="row bottom"><i></i><small>Read Together　/　Sia-Archer</small></div>`
  if(period!==3)$('[data-act="later"]').disabled=to>new Date()
