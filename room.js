@@ -3,6 +3,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const room=$('#room'), sheet=$('#sheet'), demo=document.documentElement.dataset.place==='demo';
 // Never read, overwrite or reset the old trial library: it may contain private imports.
 const embedded=document.documentElement.dataset.place==='chatgpt'
+// WebKit also fires native pinch gestures. Keep single-touch scrolling intact.
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
 const prefs=embedded?new Map():null
 function setting(key,value){
  if(embedded)return value===undefined?prefs.get(key):prefs.set(key,value)
@@ -58,7 +60,7 @@ function seed(){
  return {books:[books[0],books[2],books[1],...books.slice(3)],faces:['',''],groups:[]}
 }
 function toast(s){clearTimeout(lastTimer);$('#notice').textContent=s;lastTimer=setTimeout(()=>$('#notice').textContent='',2400)}
-function demoState({books,...settings}){
+function demoState({books,faces,names,...settings}){
  // Persist activity, not book content. The bundled samples supply all text and covers.
  return {...settings,books:books.map(({art,id,status,pos,offset,minutes,visits,notes,marks,finished,group,extraGroups,trash})=>
   ({art,id,status,pos,offset,minutes,visits,notes,marks,finished,group,extraGroups,trash}))}
@@ -67,13 +69,21 @@ function loadDemo(){
  const saved=JSON.parse(localStorage.getItem(demoKey)||'null')
  if(!saved)return seed()
  const state=demoState(saved)
+ state.faces=['','']
  const sources=new Map(sample.map(src=>[src.art,src]))
  state.books=state.books.filter(b=>sources.has(b.art)).map(b=>({...b,...sources.get(b.art)}))
  if(new Set(state.books.map(b=>b.art)).size!==sample.length||state.books.length!==sample.length)throw Error('样书记录不完整')
+ // Remove only legacy trial profiles. Keep reading activity and unrelated keys.
+ if('faces' in saved||'names' in saved){
+  delete saved.faces;delete saved.names
+  try{localStorage.setItem(demoKey,JSON.stringify(saved))}catch{}
+ }
  return state
 }
 // Only send new texts, changed reader activity and changed human annotations.
 let synced
+// Older servers only return ETag. Never promote a weak tag to a strong one.
+const roomRevision=r=>r.headers.get('X-Room-Revision')||r.headers.get('ETag')
 function changesFor(next){
  const prefs={},books=[],prior=new Map(synced.books.map(b=>[b.id,b]))
  const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b)
@@ -118,7 +128,7 @@ function save(updateWeek=true,edit){
     const r=await fetch('/room',{method:'PATCH',headers:{'Content-Type':'application/json','If-Match':revision},body:JSON.stringify(delta)})
     if(r.status===409||r.status===412)blocked=true
     if(!r.ok)throw Error('write')
-    revision=r.headers.get('ETag');synced=snapshot
+    revision=roomRevision(r);synced=snapshot
     }
    }
    if(edit)edit(db)
@@ -170,7 +180,7 @@ async function boot(){
    db=await host.load();synced=structuredClone(db)
   }else{
    $('#edition').hidden=true;const r=await fetch('/room',{cache:'no-store'});if(!r.ok)throw Error('无法打开书房')
-   db=await r.json();synced=structuredClone(db);revision=r.headers.get('ETag')
+   db=await r.json();synced=structuredClone(db);revision=roomRevision(r)
   }
   tab=[0,1,2].find(t=>db.books.some(b=>!b.trash&&b.status===t))??0
   shelf()
@@ -308,7 +318,10 @@ function spread(){
   $('.info').innerHTML=description(list[i])
  }
  let drag
- fan.onpointerdown=e=>{if(e.isPrimary&&e.button===0)drag={id:e.pointerId,x:e.clientX,y:e.clientY}}
+ fan.onpointerdown=e=>{
+  if(!e.isPrimary&&drag){drag=null;fan.classList.remove('moving');position(0);return}
+  if(e.isPrimary&&e.button===0)drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ }
  fan.onpointermove=e=>{
   if(e.pointerId!==drag?.id)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y

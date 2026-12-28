@@ -1,4 +1,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:pan-x pan-y}
+/* Set the editing size before focus, so the keyboard doesn't zoom the page. */
+@media(any-pointer:coarse){:root{--touch-field:16px}}
 :root{color-scheme:dark;--bg:#000;--ink:#eee;--dull:#a3a3a3;--panel:#141414;--pill:#252525;--accent:#ececec;--on:#111;--blue:#96afd2;--rose:#e78fad;--safe:env(safe-area-inset-top,0px)}
 :root[data-theme="pink"]{color-scheme:light;--bg:#fcf7f8;--ink:#493e43;--dull:#87787f;--panel:#fffbfc;--pill:#f0e7e9;--accent:#987a84;--on:white;--blue:#546e90;--rose:#b35676}
 :root[data-theme="ivory"]{color-scheme:light;--bg:#f7f5ed;--ink:#332f27;--dull:#787363;--panel:#fffdf6;--pill:#eae6dc;--accent:#605b4d;--on:white;--blue:#566d78;--rose:#a9604e}
@@ -89,9 +92,9 @@ dialog[open]{animation:rise .22s ease-out}dialog::backdrop{background:#0007}dial
 .leaf,.near{position:relative;display:flex;flex-direction:column;height:100%}
 .near{position:absolute;top:0;width:100%;justify-content:space-between;pointer-events:none}
 #edition[hidden]+.reader{height:100dvh}.reader header{height:44px;margin:0 15px;flex-shrink:0;color:var(--dull)}.reader header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:450}
-.viewport{flex:1;touch-action:pinch-zoom;min-height:0;padding:4px 22px}
+.viewport{flex:1;touch-action:none;min-height:0;padding:4px 22px}
 #paper{height:100%;columns:1;column-gap:44px;column-fill:auto;line-height:1.9;text-align:justify;letter-spacing:.04em;white-space:pre-wrap;user-select:text}
-#paper{touch-action:pinch-zoom;--pink-mark:#e9609b;--blue-mark:#4a71b5}
+#paper{touch-action:none;--pink-mark:#e9609b;--blue-mark:#4a71b5}
 #paper>.para{orphans:1;widows:1}
 #paper>.para.indent{text-indent:2em}
 #paper>.para:not(.blank)+.para:not(.blank){margin-block-start:.9em}
@@ -179,7 +182,7 @@ canvas{width:100%;height:135px;display:block;touch-action:pan-y;margin:10px 0}
 @media(prefers-reduced-motion:reduce){.p0:before{transition:none}}
 @media(max-width:359px){.people .face{height:36px;width:36px}}
 #profiles{display:grid;gap:14px;margin-top:10px;overflow:auto;min-height:0;scrollbar-width:none}
-.profile-edit [data-name]{min-width:0;height:44px;border-block:4px solid transparent;background-clip:padding-box;border-radius:10px;font-size:13px;padding:7px 11px}
+.profile-edit [data-name]{min-width:0;height:44px;border-block:4px solid transparent;background-clip:padding-box;border-radius:10px;font-size:var(--touch-field,13px);padding:7px 11px}
 .profile-edit [data-name]::placeholder{font-size:12px;color:var(--dull);opacity:.8}
 #profiles [role=alert]:empty{display:none}
 .profile-edit{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:14px}
@@ -200,7 +203,7 @@ canvas{width:100%;height:135px;display:block;touch-action:pan-y;margin:10px 0}
 #shelf-search{margin:-4px 0 18px}
 .book-search:not([hidden]){display:flex;align-items:center;background:var(--pill);border-radius:10px;gap:9px;padding:0 10px}
 #shelf-search .book-search{border-radius:13px;height:44px;padding-left:14px}
-.book-search input{height:44px;background:none;font-size:12px;min-width:0;padding:8px 0}
+.book-search input{height:44px;background:none;font-size:var(--touch-field,12px);min-width:0;padding:8px 0}
 .book-search svg,.book-file svg{width:15px;height:15px;stroke:var(--dull);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .book-search:focus-within{background-color:color-mix(in srgb,var(--ink) 7%,var(--pill))}
 .book-search button{flex:none;width:44px}
@@ -279,7 +282,7 @@ dialog.floating::backdrop{background:transparent}
 .bookFields{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);font-size:11px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
 .bookFields label{display:grid;gap:6px}
 .bookFields label[for]{margin-bottom:6px}
-.bookFields :is(input,textarea,select){font-size:13px;color:var(--ink);min-width:0}
+.bookFields :is(input,textarea,select){font-size:var(--touch-field,13px);color:var(--ink);min-width:0}
 .bookFields :is(input:not([type=file]),select),#groupName{height:44px;border-block:3px solid transparent;background-clip:padding-box}
 .bookSelect{position:relative;display:flex;align-items:center;min-width:0}
 .bookSelect select{appearance:none;padding:8px 36px 8px 12px;border-radius:10px;text-overflow:ellipsis}
@@ -381,7 +384,7 @@ html[data-place=chatgpt] .shelf-cards .paper{overflow:hidden}
 @keyframes replyPulse{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-3px);opacity:1}}
 #reply{flex:none;display:flex;align-items:center;border-top:1px solid var(--line);margin-top:12px;padding-top:7px;position:relative}
 /* Keep the input and its buttons tappable beyond the visible 36px field. */
-#reply textarea{min-height:44px;height:44px;padding:8px 44px 8px 12px;border-block:4px solid transparent;background-clip:padding-box;border-radius:14px;font-size:13px;line-height:20px}
+#reply textarea{min-height:44px;height:44px;padding:8px 44px 8px 12px;border-block:4px solid transparent;background-clip:padding-box;border-radius:14px;font-size:var(--touch-field,13px);line-height:20px}
 #reply button{position:absolute;right:0;width:44px;height:44px}
 #reply button svg,#write button svg{width:16px;height:16px}
 #sheet:has(.grip) [role=status]{flex:none}
@@ -451,7 +454,7 @@ html[data-place=chatgpt] .shelf-cards .paper{overflow:hidden}
 #typePanel .turn .seg button{color:var(--ink);font-weight:400}
 #sheet:has(>#write)>q{border-left:3px solid #e9609b;padding-left:8px;margin:0 0 12px;color:var(--dull);font-size:12px;quotes:none;line-height:20px;max-height:min(20dvh,60px);overflow:auto;flex:none;white-space:pre-wrap}
 #write{position:relative;flex:none}
-#write textarea{font-size:13px;line-height:20px;min-height:64px;height:clamp(64px,20dvh,80px);display:block;border:1px solid var(--line);border-radius:14px;padding:9px 44px 9px 12px;resize:none}
+#write textarea{font-size:var(--touch-field,13px);line-height:20px;min-height:64px;height:clamp(64px,20dvh,80px);display:block;border:1px solid var(--line);border-radius:14px;padding:9px 44px 9px 12px;resize:none}
 #write button{position:absolute;bottom:0;right:0;width:44px;height:44px}
 #write .hideKeys{right:44px}
 #write textarea:focus{padding-right:90px}
@@ -465,7 +468,7 @@ html[data-place=chatgpt] .shelf-cards .paper{overflow:hidden}
 .withKeys .hideKeys{position:absolute;right:0;bottom:0;width:44px;height:44px;padding:0}
 .withKeys:focus-within .hideKeys{visibility:visible}
 .withKeys .hideKeys svg{width:17px;height:17px}
-.withKeys :is(input,textarea){display:block;padding:8px 46px 8px 12px;border-radius:10px;font-size:13px}
+.withKeys :is(input,textarea){display:block;padding:8px 46px 8px 12px;border-radius:10px;font-size:var(--touch-field,13px)}
 .withKeys ::placeholder{color:var(--dull);opacity:.66}
 #sheet[open]:has(>.groupList:not(.large)){max-height:min(max(52dvh,280px),530px,calc(100dvh - 16px))}
 #groupEditor,#addBook{display:flex;flex-direction:column;min-height:0;margin-top:10px}

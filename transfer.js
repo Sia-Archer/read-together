@@ -5,7 +5,8 @@ commands.faces=()=>{
    <label class="choose-face">${avatar(i)}<small>换照片</small><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="更换${role}头像" data-face="${i}"></label>
    <label><small>${role}</small><input data-name="${i}" type="text" maxlength="20" aria-label="${role}名字" autocomplete="off" placeholder="${role}" value="${html(db.names?.[i]||'')}"></label>
   </div>`).join('')}
-  <small role="alert"></small><button type="submit" class="solid">保存</button>
+  ${demo?'<small>头像和名字仅在当前页面预览，刷新后恢复默认。</small>':''}
+  <small role="alert"></small><button type="submit" class="solid">${demo?'预览':'保存'}</button>
  </form>`)
  const form=$('#profiles'),submit=form.querySelector('button'),error=form.querySelector('[role=alert]')
  let pending=0
@@ -27,10 +28,13 @@ commands.faces=()=>{
   e.preventDefault()
   if(pending||submit.disabled)return
   const names=$$('[data-name]').map(input=>input.value.trim())
-  submit.disabled=true
-  const ok=await save(false,data=>Object.assign(data,{faces,names}))
-  submit.disabled=false
-  if(!ok){saveError('资料未保存');return}
+  if(demo)Object.assign(db,{faces,names})
+  else{
+   submit.disabled=true
+   const ok=await save(false,data=>Object.assign(data,{faces,names}))
+   submit.disabled=false
+   if(!ok){saveError('资料未保存');return}
+  }
   for(let i=0;i<2;i++)$('[data-act="person:'+i+'"]').innerHTML=identity(i)
   closeSheet()
  }

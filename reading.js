@@ -4,7 +4,7 @@ function noteAuthor(n){
  return `<small class="byline">${identity(first?.by??n.by)}<span>· ${html(first?.text||'划线')}</span></small>`
 }
 let pageNo=0,pages=1,chapters=[],anchor=null,chosen=null,lastBeat=0,readingBook;
-const sized=()=>$('#paper').clientWidth+44;
+let pageStride
 // Offsets refer to the exact imported text, not a screen page or the first matching phrase.
 function pageAt(offset){
  const p=$('#paper'),runs=p.runs
@@ -20,7 +20,7 @@ function pageAt(offset){
  range.setStart(target.firstChild,i)
  range.setEnd(target.firstChild,Math.min(i+1,target.firstChild.length))
  const rect=range.getClientRects()[0]
- return rect?Math.max(0,Math.min(pages-1,Math.floor((rect.left-p.getBoundingClientRect().left+1)/sized()))):0
+ return rect?Math.max(0,Math.min(pages-1,Math.floor((rect.left-p.getBoundingClientRect().left+1)/pageStride))):0
 }
 function startOfPage(page){
  const text=current().text
@@ -74,7 +74,7 @@ function bindTurn(leaf){
   const direction=dx<0?1:-1,index=pageNo+direction
   const can=index>=0&&index<pages
   if(!drag){
-   step=sized()
+   step=pageStride
    $('#pageMenu')?.remove()
   }
   if(direction!==previous){
@@ -110,7 +110,8 @@ function bindTurn(leaf){
    {duration:260,easing:'cubic-bezier(.22,.72,.16,1)'},done)
  }
  area.onpointerdown=e=>{
-  if(e.isPrimary&&e.button===0&&allowed()&&!timer)start=e
+  if(!e.isPrimary){if(start)finish(0,true);return}
+  if(e.button===0&&allowed()&&!timer)start=e
  }
  area.onpointermove=e=>{
   if(e.pointerId!==start?.pointerId)return
@@ -140,7 +141,7 @@ function flip(delta,progress){
  if(delta&&chosen)unselect()
  $('#pageMenu')?.remove()
  pageNo=Math.max(0,Math.min(pages-1,pageNo+delta));
- $('#paper').style.transform=`translateX(${-pageNo*sized()}px)`
+ $('#paper').style.transform=`translateX(${-pageNo*pageStride}px)`
  if((delta||progress!=null)&&!(embedded&&host.readOnly)){
   const b=current();b.pos[0]=progress??Math.round((pageNo+1)/pages*100);
   b.offset=startOfPage(pageNo)
@@ -217,7 +218,10 @@ function read(at){
  }
  p.append(flow)
  function layout(){
-  pages=Math.max(1,Math.round((p.scrollWidth+44)/sized()))
+  // Round the page count, never the distance between adjacent text columns.
+  const gap=parseFloat(getComputedStyle(p).columnGap)
+  pageStride=p.getBoundingClientRect().width+gap
+  pages=Math.max(1,Math.round((p.scrollWidth+gap)/pageStride))
   pageNo=Math.max(0,Math.ceil(pages*b.pos[0]/100)-1)
   if(at!=null){
    pageNo=pageAt(at)
@@ -527,12 +531,13 @@ function thread(id,{preset=false}={}){
      }
      return
     }
-    const r=await fetch('/room',{cache:'no-store'})
-    if(!r.ok)throw Error()
+    const r=await fetch('/replies',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({book_id:b.id,selection_id:n.id})})
+    if(!r.ok&&r.status!==404)throw Error()
     if(!active())return
-    const saved=(await r.json()).books.find(x=>x.id===b.id)?.notes.find(x=>x.id===n.id)
+    const saved=r.ok?await r.json():null
     if(!active())return
-    if(!saved||r.headers.get('etag')!==revision){waitForReply(false);hint.textContent='书房在别处有新修改，刷新页面后查看。';return}
+    if(!saved||!revision||roomRevision(r)!==revision){waitForReply(false);hint.textContent='书房在别处有新修改，刷新页面后查看。';return}
     // Only merge AI replies; do not overwrite a draft or a concurrent reader edit.
     const local=n.messages.filter(m=>!m.by)
     n.messages=local.concat(saved.messages.filter(m=>m.by)).sort((a,b)=>a.at-b.at)
