@@ -203,13 +203,14 @@ function bindSegment(index,change,bar=$('.seg')){
 }
 function swipe(el,onSwipe,ignore=''){
  let xy;
- el.addEventListener('pointerdown',e=>{xy=!e.isPrimary||(ignore&&e.target.closest(ignore))?null:[e.clientX,e.clientY]});
+ function suppress(e){e.stopPropagation();e.preventDefault()}
+ el.addEventListener('pointerdown',e=>{el.removeEventListener('click',suppress,true);xy=!e.isPrimary||(ignore&&e.target.closest(ignore))?null:[e.clientX,e.clientY]});
  el.addEventListener('pointercancel',()=>xy=null)
  el.addEventListener('pointerup',e=>{
   if(!xy)return;
   const dx=e.clientX-xy[0],dy=e.clientY-xy[1];xy=null;
   if(Math.abs(dx)<38||Math.abs(dx)<1.6*Math.abs(dy))return;
-  el.addEventListener('click',e=>{e.stopPropagation();e.preventDefault()},{capture:true,once:true,signal:AbortSignal.timeout(320)});
+  el.addEventListener('click',suppress,{capture:true,once:true,signal:AbortSignal.timeout(320)});
   onSwipe(dx<0?1:-1)
  })
 }

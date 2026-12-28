@@ -6,6 +6,12 @@
 
 For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
 
+## rev20 · 共读记录 / Reading reports
+
+在月报里点选一天，再点或滑到周报，就能看到那一天所在的整周。没选日期或取消了选择，就回到本周。修复了横滑后马上点按有时没反应的问题。
+
+Pick a day in the monthly report, then tap or swipe to the weekly report to see that week. With no day selected, you’ll see the current week. A tap right after a swipe is no longer ignored.
+
 ## rev19 · AI 接着读 / Resume reading
 
 通过普通 MCP 连接、有写权限的 AI 顺读时会自动记住下一段。比如读到第三章，回头查第一章的一句话，接着读时仍从第三章继续。读者自己的进度不变。只读连接和 ChatGPT 组件的行为不变。
