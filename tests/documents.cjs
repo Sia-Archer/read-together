@@ -9,7 +9,7 @@ const {once}=require('node:events')
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const python=process.env.ROOM_PYTHON||'python3'
-const data=kind=>execFileSync(python,['-I','-c',String.raw`import sys,io,zipfile
+const data=(kind,opf='',container='')=>execFileSync(python,['-I','-c',String.raw`import sys,io,zipfile
 buf=io.BytesIO()
 kind=sys.argv[1]
 if kind=='pdf':
@@ -21,17 +21,24 @@ else:
  with zipfile.ZipFile(buf,'w') as z:
   if kind=='docx':z.writestr('word/document.xml','<document><p><r><t>一二三</t></r></p><p><r><t xml:space="preserve">　　原有缩进</t></r></p></document>')
   else:
-   z.writestr('META-INF/container.xml','<container><rootfile full-path="OPS/book.opf"/></container>')
-   z.writestr('OPS/book.opf','<package><metadata><title>测试书</title><creator>合成</creator></metadata><manifest><item id="A" href="a.xhtml" media-type="application/xhtml+xml"/><item id="B" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="B"/><itemref idref="A"/></spine></package>')
+   z.writestr('META-INF/container.xml',sys.argv[3]+'<container><rootfile full-path="OPS/book.opf"/></container>')
+   z.writestr('OPS/book.opf',sys.argv[2]+'<package><metadata><title>测试书</title><creator>合成</creator></metadata><manifest><item id="A" href="a.xhtml" media-type="application/xhtml+xml"/><item id="B" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="B"/><itemref idref="A"/></spine></package>')
    z.writestr('OPS/b.xhtml','<h1>起</h1>\n    <p>开篇</p>')
    z.writestr('OPS/a.xhtml','<h1>承</h1><script>alert(1)</script>\n  <p>　　续篇</p>')
-sys.stdout.buffer.write(buf.getvalue())`,kind])
+sys.stdout.buffer.write(buf.getvalue())`,kind,opf,container])
 ;(async()=>{
  const doc=await parse(data('docx'),'测试.docx')
  assert.equal(doc.text,'一二三\n　　原有缩进')
  assert.match((await parse(data('pdf'),'testing.pdf')).text,/Synthetic reader/)
  await assert.rejects(parse(Buffer.from('abc'),'bad.epub'))
- const bin=data('epub')
+ const plain=await parse(data('epub'),'plain.epub')
+ const bin=data('epub','<?xml version="1.0"?>\n<!DOCTYPE package>','<!DOCTYPE container>')
+ assert.deepEqual(await parse(bin,'declared.epub'),plain)
+ for(const decl of ['<!DOCTYPE package SYSTEM "file:///invalid.dtd">','<!DOCTYPE package PUBLIC "id" "invalid.dtd">',
+                     '<!DOCTYPE package [<!ENTITY sample "test">]>','<!DOCTYPE package []>','<!DOCTYPE other>']){
+  await assert.rejects(parse(data('epub',decl),'invalid.epub'),{status:422})
+ }
+ await assert.rejects(parse(data('epub','','<!DOCTYPE container SYSTEM "external.dtd">'),'invalid.epub'),{status:422})
  const epub=await parse(bin,'test.epub')
  assert.equal(epub.author,'合成');assert.equal(epub.text,'起\n开篇\n承\n　　续篇')
  const password=randomUUID(),server=localServer(':memory:',password)

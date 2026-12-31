@@ -6,6 +6,12 @@
 
 For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
 
+## rev23 · EPUB 导入 / EPUB imports
+
+部分 EPUB 在书籍信息文件或容器文件里带有简单的文档类型声明，过去会误报 422。现在可以正常提取正文，无需手动改书。仍拒绝包含外部 DTD 或自定义实体的声明。文档提取结果统一使用 UTF-8，避免系统默认编码影响中文。
+
+EPUB files with a simple DOCTYPE in the package or container file no longer fail with a 422 error. External DTDs and custom entities remain blocked. Document extraction now returns UTF-8 regardless of the system’s default encoding.
+
 ## rev22 · 书房提示 / Reader messages
 
 新建分组的按钮改为「创建分组」，可以同时选择要加入的书。没有书签或批注时，列表会直接说明。共读记录里，没读过也没有笔记的书不再显示「页边有记录」。

@@ -6,7 +6,7 @@ Read the same book with your AI. You can be on chapter three while your reading 
 
 **[Try it online](https://sia-archer.github.io/read-together/) · [Screenshots](https://sia-archer.github.io/read-together/preview/) · [Download 2.0 (ZIP)](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [Install and update](#getting-started) · [License](LICENSE)**
 
-**[What’s new · rev22](CHANGELOG.md)**　Shorter labels for bookmarks, notes, and groups. Three dots show when a reply is pending. Send errors are still visible.
+**[What’s new · rev23](CHANGELOG.md)**　Fixed a 422 error when importing some EPUB books.
 
 [![A conversation beside a line about a flower tucked inside an old book](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 

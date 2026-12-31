@@ -47,16 +47,20 @@ def extract(stream,kind):
   budget-=item.file_size
   if item.file_size>20*1024**2 or budget<0:raise ValueError()
   return z.read(item)
- def xml(name):
+ def xml(name,root=None):
   data=take(name).decode('utf-8-sig')
-  if re.search(r'<!ENTITY|<!DOCTYPE|\x00',data,re.I):raise ValueError()
+  if re.search(r'<!ENTITY|\x00',data,re.I):raise ValueError()
+  # EPUB only: allow one bare root declaration, never a DTD subset or external ID.
+  if '<!DOCTYPE' in data:
+   if not root or data.count('<!DOCTYPE')!=1:raise ValueError()
+   if not re.search(r'<!DOCTYPE\s+(?:[\w.-]+:)?'+root+r'\s*>',data):raise ValueError()
   return XML.fromstring(data)
  if kind=='docx':
   doc=xml('word/document.xml')
   add('\n'.join(''.join(t.text or '' for t in p.findall('.//{*}t')) for p in doc.findall('.//{*}p')),'正文')
   return out
- opf=xml('META-INF/container.xml').find('.//{*}rootfile').get('full-path')
- package=xml(opf)
+ opf=xml('META-INF/container.xml','container').find('.//{*}rootfile').get('full-path')
+ package=xml(opf,'package')
  def path(it):return posixpath.normpath(posixpath.join(posixpath.dirname(opf),unquote(it.get('href').split('#')[0])))
  for prop,tag in [('title','title'),('author','creator')]:
   out[prop]=package.findtext('.//{*}metadata/{*}'+tag,'') or ''
@@ -76,6 +80,7 @@ def extract(stream,kind):
   add(''.join(parser.text))
  return out
 try:
- print(json.dumps(extract(io.BytesIO(sys.stdin.buffer.read()),sys.argv[1]),ensure_ascii=False))
+ result=extract(io.BytesIO(sys.stdin.buffer.read()),sys.argv[1])
+ sys.stdout.buffer.write(json.dumps(result,ensure_ascii=False).encode('utf-8'))
 except ImportError:sys.exit(3)
 except Exception:sys.exit(2)
