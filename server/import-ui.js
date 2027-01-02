@@ -60,6 +60,10 @@ commands.add=()=>{
   const ok=await save(true,data=>data.books.unshift(b))
   loading=false;validate()
   if(!ok){saveError('书籍未保存');return}
+  body.value='';file.value='';bytes=extracted=null
+  sectionBook(b)
+  const prior=synced.books.find(x=>x.id===b.id)
+  if(prior&&prior!==b)sectionBook(prior)
   group=b.group;shelfQuery='';tab=1;focusID=b.id;shelf()
  }
 }
@@ -99,29 +103,35 @@ commands.paste=()=>{
    target.open=false;resetPreview()
   }
  }
- const preview=()=>{
+ const preview=async()=>{
   if(target)target.open=false
-  const book=b
+  const book=b,input=field.value
+  let source=b.text
+  if(source==null){
+   try{source=await passage(b,0,b.flow.length)}
+   catch{return toast('无法读取本书，请重试')}
+   if(book!==b||field.value!==input||!field.isConnected)return
+  }
   const items=parseNotes($('#paste').value),add=new Map();let ambiguous=0,missing=0,old=0
   for(const {excerpt,note} of items){
-   const start=b.text.indexOf(excerpt),end=start+excerpt.length
+   const start=source.indexOf(excerpt),end=start+excerpt.length
    if(start<0){missing++;continue}
-   if(b.text.indexOf(excerpt,start+1)>=0){ambiguous++;continue}
+   if(source.indexOf(excerpt,start+1)>=0){ambiguous++;continue}
    const exists=b.notes.find(n=>n.start===start&&n.end===end&&n.by===0)
    if(exists&&(!note||exists.messages.some(m=>m.text===note&&m.by===0))){old++;continue}
    const key=start+':'+end
-   if(!add.has(key))add.set(key,{start,end,notes:new Set(),exists})
+   if(!add.has(key))add.set(key,{start,end,excerpt,notes:new Set(),exists})
    if(note)add.get(key).notes.add(note)
   }
-  $('#results').innerHTML=`<p>识别 ${items.length} 条 · 新增或补充 ${add.size} 处 · 已有 ${old} 条 · 多处匹配 ${ambiguous} 条 · 未定位 ${missing} 条</p>`+[...add.values()].slice(0,4).map(({start,end,notes})=>'<p>'+html(b.text.slice(start,end))+'<br><small>'+html([...notes].join(' / '))+'</small></p>').join('')+(add.size?action('confirmNotes','确认导入','','solid'):'')
+  $('#results').innerHTML=`<p>识别 ${items.length} 条 · 新增或补充 ${add.size} 处 · 已有 ${old} 条 · 多处匹配 ${ambiguous} 条 · 未定位 ${missing} 条</p>`+[...add.values()].slice(0,4).map(({start,end,notes})=>'<p>'+html(source.slice(start,end))+'<br><small>'+html([...notes].join(' / '))+'</small></p>').join('')+(add.size?action('confirmNotes','确认导入','','solid'):'')
   commands.confirmNotes=async()=>{
    const submit=$('[data-act="confirmNotes"]')
    if(!submit||submit.disabled)return
    submit.disabled=true
    const changes=[...add.values()].map(item=>({...item,id:item.exists?.id||UID()})),at=Date.now()
    const ok=await saveBook(book,copy=>{
-    for(const {start,end,notes,exists,id} of changes){
-     const n=exists?copy.notes.find(x=>x.id===id):{id,start,end,at,by:0,messages:[]}
+    for(const {start,end,excerpt,notes,exists,id} of changes){
+     const n=exists?copy.notes.find(x=>x.id===id):{id,start,end,excerpt,at,by:0,messages:[]}
      for(const text of notes)n.messages.push({by:0,text,at})
      if(!exists)copy.notes.unshift(n)
     }

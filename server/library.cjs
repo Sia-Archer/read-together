@@ -330,6 +330,7 @@ function openLibrary(file){
    q('UPDATE room SET revision=?,prefs=?').run(randomUUID(),encode(prefs))
   })
  }
- return {snapshot,replies,patch,companion,lastPage,annotate,delivery,groupBooks,close:()=>sql.close()}
+ const bookText=key=>q('SELECT body FROM volumes WHERE id=?').get(key)?.body
+ return {bookText,snapshot,replies,patch,companion,lastPage,annotate,delivery,groupBooks,close:()=>sql.close()}
 }
 module.exports={openLibrary}

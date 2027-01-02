@@ -6,7 +6,7 @@
 
 **[在线试读](https://sia-archer.github.io/read-together/) · [界面预览](https://sia-archer.github.io/read-together/preview/) · [下载 2.0（ZIP）](https://github.com/Sia-Archer/read-together/archive/refs/heads/main.zip) · [安装与更新](#开始使用) · [使用协议](LICENSE)**
 
-**[最近更新 · rev23](CHANGELOG.md)**　修复部分 EPUB 导入时报错 422 的问题。
+**[最近更新 · rev24](CHANGELOG.md)**　按章加载正文，改善手机浏览器打开大书后滑不动、翻页卡顿的问题。
 
 [![共读书房：在《玫瑰与潮汐》的原句旁，聊起夹在旧书里的花](https://sia-archer.github.io/read-together/preview/reading.jpg)](docs/images/reading.png)
 

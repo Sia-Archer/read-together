@@ -6,6 +6,7 @@ const http=require('node:http')
 const fs=require('node:fs')
 const path=require('node:path')
 const {openLibrary}=require('./library.cjs')
+const {sectionBook}=require('./sections.js')
 const files=new Map(['index.html','ink.css','room.js','reading.js','transfer.js','journal.js'].map(name=>{
  let content=fs.readFileSync(path.join(__dirname,'../site',name),'utf8')
  if(name==='index.html')content=content
@@ -16,7 +17,7 @@ const files=new Map(['index.html','ink.css','room.js','reading.js','transfer.js'
  return [name==='index.html'?'/':'/'+name,{content,type}]
 }))
 
-files.set('/import-ui.js',{content:fs.readFileSync(path.join(__dirname,'import-ui.js'),'utf8'),type:'text/javascript'})
+files.set('/import-ui.js',{content:['sections.js','import-ui.js'].map(name=>fs.readFileSync(path.join(__dirname,name),'utf8')).join('\n;\n'),type:'text/javascript'})
 
 // Private local preview. No proxy mode, public bind or implicit production data paths.
 function localServer(file,password,config={}){
@@ -57,6 +58,15 @@ function localServer(file,password,config={}){
     res.setHeader('X-Room-Revision',etag)
     return send(res,{messages})
    }
+   if(req.method==='GET'&&req.url.startsWith('/passage?')){
+    const args=new URL(req.url,'http://localhost').searchParams
+    const start=Number(args.get('start')),end=Number(args.get('end'))
+    if(!args.has('start')||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start)return res.writeHead(400).end()
+    const text=library.bookText(args.get('id'))
+    if(text==null)return res.writeHead(404).end()
+    if(end>text.length)return res.writeHead(400).end()
+    return send(res,{text:text.slice(start,end)})
+   }
    const asset=files.get(req.url)
    if(asset&&req.method==='GET'){
     res.setHeader('Content-Type',asset.type+'; charset=utf-8')
@@ -72,6 +82,7 @@ function localServer(file,password,config={}){
    }
    if(req.method==='GET'){
     const {data,etag}=library.snapshot('mcp')
+    if(req.headers['x-reader-mode']==='chapters')data.books.forEach(sectionBook)
     res.setHeader('Content-Type','application/json; charset=utf-8')
     version(etag)
     return res.end(JSON.stringify(data))

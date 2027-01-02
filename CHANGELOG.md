@@ -6,6 +6,14 @@
 
 For local installs, check `kitRevision` in the installed `package.json`. Stop the server and back up your data before running the update script from the new download.
 
+## rev24 · 手机翻页 / Mobile page turns
+
+自部署网页版按章节加载正文，提前准备前后章节。特别长的章节和没有目录的大书会分成小节，避免手机一次排完整本书。页码按当前小节计算，百分比仍对应全书。原有书籍不用重新导入。
+
+想用手指翻页，点正文中间，打开「主题与设置」→「翻页」→「左右滑动」。原来的「两侧点按」也保留。
+
+The self-hosted web reader now loads chapters on demand and preloads their neighbors. Very long chapters and books without a table of contents are split into smaller sections. Page numbers refer to the current section; percentages still refer to the whole book. No reimport is needed. Tap the center of the page to choose swipe or edge-tap navigation in reading settings.
+
 ## rev23 · EPUB 导入 / EPUB imports
 
 部分 EPUB 在书籍信息文件或容器文件里带有简单的文档类型声明，过去会误报 422。现在可以正常提取正文，无需手动改书。仍拒绝包含外部 DTD 或自定义实体的声明。文档提取结果统一使用 UTF-8，避免系统默认编码影响中文。

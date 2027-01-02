@@ -92,18 +92,18 @@ dialog[open]{animation:rise .22s ease-out}dialog::backdrop{background:#0007}dial
 .leaf,.near{position:relative;display:flex;flex-direction:column;height:100%}
 .near{position:absolute;top:0;width:100%;justify-content:space-between;pointer-events:none}
 #edition[hidden]+.reader{height:100dvh}.reader header{height:44px;margin:0 15px;flex-shrink:0;color:var(--dull)}.reader header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:450}
-.viewport{flex:1;touch-action:none;min-height:0;padding:4px 22px}
-#paper{height:100%;columns:1;column-gap:44px;column-fill:auto;line-height:1.9;text-align:justify;letter-spacing:.04em;white-space:pre-wrap;user-select:text}
-#paper{touch-action:none;--pink-mark:#e9609b;--blue-mark:#4a71b5}
-#paper>.para{orphans:1;widows:1}
-#paper>.para.indent{text-indent:2em}
-#paper>.para:not(.blank)+.para:not(.blank){margin-block-start:.9em}
-#paper.painting{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#paper ::selection,::highlight(paint){background-color:rgba(233,96,155,.3)}
-#paper .by0{--tone:var(--pink-mark);--fill:#e9609b29;--line-alpha:55%}
-#paper .by1{--tone:var(--blue-mark);--fill:#4a71b524;--line-alpha:50%}
-[data-theme=night] #paper .by0{--fill:#e9609b42}
-[data-theme=night] #paper .by1{--fill:#6f92cc42}
+.viewport{position:relative;flex:1;touch-action:none;min-height:0;padding:4px 22px}
+.folio{position:absolute;inset:4px 22px;overflow-wrap:anywhere;columns:1;column-gap:44px;column-fill:auto;line-height:1.9;text-align:justify;letter-spacing:.04em;white-space:pre-wrap;user-select:text}
+.folio{touch-action:none;--pink-mark:#e9609b;--blue-mark:#4a71b5}
+.folio>.para{orphans:1;widows:1}
+.folio>.para.indent{text-indent:2em}
+.folio>.para:not(.blank)+.para:not(.blank){margin-block-start:.9em}
+.folio.painting{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.folio ::selection,::highlight(paint){background-color:rgba(233,96,155,.3)}
+.folio .by0{--tone:var(--pink-mark);--fill:#e9609b29;--line-alpha:55%}
+.folio .by1{--tone:var(--blue-mark);--fill:#4a71b524;--line-alpha:50%}
+[data-theme=night] .folio .by0{--fill:#e9609b42}
+[data-theme=night] .folio .by1{--fill:#6f92cc42}
 mark{color:inherit;background:none;text-decoration:underline 2px color-mix(in srgb,var(--tone) var(--line-alpha),transparent);text-underline-offset:3px;cursor:pointer}
 mark.inked{background:var(--fill);text-decoration:none;border-radius:2px}
 mark.inkEnd{padding-right:18px;background-image:radial-gradient(circle at calc(100% - 10px) 50%,var(--tone) 3.7px,transparent 4.2px);background-repeat:no-repeat}
@@ -305,7 +305,7 @@ html[data-place=chatgpt] :is([data-act=faces],[data-act=bookmenu],[data-act=mana
 html[data-limited] :is([data-act=stats],[data-act=bookmark],[data-act=statusMenu],.book-history,.reading .row:last-child small){display:none}
 html[data-readonly] :is(#reply,[data-act=bookmark],[data-act=statusMenu],[data-act=share],[data-act=write],[data-act=line],[data-act=give]){display:none}
 html[data-place=chatgpt] .reader{padding-bottom:0}
-html[data-place=chatgpt] #paper{overflow-wrap:anywhere}
+html[data-place=chatgpt] .folio{overflow-wrap:anywhere}
 html[data-place=chatgpt] .reader footer{flex:none}
 html[data-place=chatgpt] #count{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:60%}
 html[data-place=chatgpt] dialog .row>q{max-height:23dvh;overflow:auto;flex:1}

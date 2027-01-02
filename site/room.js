@@ -179,7 +179,7 @@ async function boot(){
    $('#edition').hidden=true
    db=await host.load();synced=structuredClone(db)
   }else{
-   $('#edition').hidden=true;const r=await fetch('/room',{cache:'no-store'});if(!r.ok)throw Error('无法打开书房')
+   $('#edition').hidden=true;const r=await fetch('/room',{cache:'no-store',headers:{'X-Reader-Mode':'chapters'}});if(!r.ok)throw Error('无法打开书房')
    db=await r.json();synced=structuredClone(db);revision=roomRevision(r)
   }
   tab=[0,1,2].find(t=>db.books.some(b=>!b.trash&&b.status===t))??0
@@ -222,7 +222,7 @@ function swipe(el,onSwipe,ignore=''){
   onSwipe(dx<0?1:-1)
  })
 }
-function show(where){sheet.onclose=null;view=where;sheet.close();room.className=where;window.scrollTo(0,0)}
+function show(where){room.readerFetch?.abort();room.readerFetch=null;room.resize=()=>{};sheet.onclose=null;view=where;sheet.close();room.className=where;window.scrollTo(0,0)}
 const activeBooks=()=>db.books.filter(b=>!b.trash)
 const visible=()=>activeBooks().filter(b=>!group||b.group===group||b.extraGroups?.includes(group))
 let shelfQuery=''
@@ -488,7 +488,7 @@ document.addEventListener('keydown',e=>{
  if(sheet.open||e.target.matches('input,textarea,select')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
  const d=e.key==='ArrowLeft'?-1:1;
  if(view==='shelf')$('.spread').turn?.(shelfList().indexOf(current())+d)
- if(view==='reader')flip(d)
+ if(view==='reader'&&$('#paper')&&!$('.leaf').busy)flip(d)
 })
 sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)closeSheet()}})
 

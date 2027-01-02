@@ -81,22 +81,30 @@ const {localServer}=require('../server/local.cjs')
   assert((await (await fetch(url,{headers})).json()).books[0].visits.length)
   console.log('PASS reply poll and 12-second reading activity save')
   for(const width of [390,390.375,390.625]){
-   const result=await p.evaluate(width=>{
-    room.style.width=width+'px';room.resize()
-    const paper=document.querySelector('#paper')
-    const left=paper.parentElement.getBoundingClientRect().left+22
-    const errors=[]
-    for(const i of [0,1,100,200,pages-1]){
-     pageNo=i;flip(0)
-     const start=startOfPage(i)
-     const rects=[...paper.querySelectorAll('.para')].flatMap(el=>[...el.getClientRects()])
-     errors.push(Math.min(...rects.map(r=>Math.abs(r.left-left))))
-     if(pageAt(start)!==i||i&&pageAt(start-1)>=i)throw Error('wrong text offset on page '+i)
+   const result=await p.evaluate(async width=>{
+    room.style.width=width+'px'
+    const errors=[],edges=current().flow.edges
+    let total=0
+    for(const offset of edges.slice(0,-1)){
+     await read(offset)
+     const paper=document.querySelector('#paper')
+     if(paper.begin!==offset||paper.textContent.length!==paper.end-offset)throw Error('wrong section')
+     const left=paper.parentElement.getBoundingClientRect().left+22
+     for(const n of [0,1,100,200,...(paper.end===edges.at(-1)?[total+pages-1]:[])]){
+      const i=n-total
+      if(i<0||i>=pages)continue
+      pageNo=i;flip(0)
+      const start=startOfPage(i)
+      const rects=[...paper.querySelectorAll('.para')].flatMap(el=>[...el.getClientRects()])
+      errors.push(Math.min(...rects.map(r=>Math.abs(r.left-left))))
+      if(pageAt(start)!==i||i&&pageAt(start-1)>=i)throw Error('wrong text offset on page '+n)
+     }
+     total+=pages
     }
-    return {pages,errors}
+    return {pages:total,errors}
    },width)
    console.log('width',width,result)
-   assert(result.pages>201&&result.errors.every(dx=>dx<.1))
+   assert(result.pages>201&&result.errors.length===5&&result.errors.every(dx=>dx<.1))
   }
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
